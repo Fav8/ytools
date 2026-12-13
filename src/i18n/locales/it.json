@@ -1,0 +1,26 @@
+{
+  "app": {
+    "name": "ytools"
+  },
+  "nav": {
+    "transcript": "Transcript",
+    "download": "Download",
+    "settings": "Impostazioni"
+  },
+  "transcript": {
+    "title": "Transcript",
+    "subtitle": "Ottieni il testo di un video YouTube: dai sottotitoli se ci sono, altrimenti con Whisper in locale."
+  },
+  "download": {
+    "title": "Download",
+    "subtitle": "Scarica un video YouTube in MP4 oppure solo l'audio in MP3."
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "language": "Lingua dell'interfaccia",
+    "languageSystem": "Lingua di sistema"
+  },
+  "common": {
+    "comingSoon": "In arrivo"
+  }
+}
