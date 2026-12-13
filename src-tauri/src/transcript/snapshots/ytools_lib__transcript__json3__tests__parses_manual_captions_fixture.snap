@@ -1,0 +1,19 @@
+---
+source: src/transcript/json3.rs
+expression: segs
+---
+- startMs: 0
+  endMs: 4000
+  text: "Welcome back to the channel, today we talk about rivers."
+- startMs: 4000
+  endMs: 7500
+  text: Rivers shape the land
+- startMs: 7500
+  endMs: 10000
+  text: over millions of years.
+- startMs: 14000
+  endMs: 17000
+  text: "[Music]"
+- startMs: 18000
+  endMs: 22000
+  text: The Nile is the longest one.

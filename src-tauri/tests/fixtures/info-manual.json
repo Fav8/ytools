@@ -1,0 +1,65 @@
+{
+ "id": "AbCdEfGhIjK",
+ "title": "Rivers explained",
+ "duration": 312.5,
+ "channel": "Geo Channel",
+ "uploader": "Geo Channel",
+ "thumbnail": "https://i.ytimg.com/vi/AbCdEfGhIjK/maxresdefault.jpg",
+ "language": "en",
+ "webpage_url": "https://www.youtube.com/watch?v=AbCdEfGhIjK",
+ "live_status": "not_live",
+ "subtitles": {
+  "live_chat": [
+   {
+    "ext": "json",
+    "name": "Live chat"
+   }
+  ],
+  "it": [
+   {
+    "ext": "json3",
+    "name": "Italiano"
+   },
+   {
+    "ext": "vtt",
+    "name": "Italiano"
+   }
+  ],
+  "en": [
+   {
+    "ext": "json3",
+    "name": "English"
+   },
+   {
+    "ext": "vtt",
+    "name": "English"
+   }
+  ],
+  "en-GB": [
+   {
+    "ext": "vtt",
+    "name": "English (United Kingdom)"
+   }
+  ]
+ },
+ "automatic_captions": {
+  "en-orig": [
+   {
+    "ext": "json3",
+    "name": "English (Original)"
+   }
+  ],
+  "en": [
+   {
+    "ext": "json3",
+    "name": "English"
+   }
+  ],
+  "it": [
+   {
+    "ext": "json3",
+    "name": "Italian"
+   }
+  ]
+ }
+}

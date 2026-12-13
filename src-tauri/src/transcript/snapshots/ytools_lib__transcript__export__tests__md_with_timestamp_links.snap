@@ -1,0 +1,13 @@
+---
+source: src/transcript/export.rs
+expression: out
+---
+# Storia \#1
+
+<https://www.youtube.com/watch?v=abc123>
+
+[00:00](https://www.youtube.com/watch?v=abc123&t=0s) Ciao a tutti. Oggi parliamo di \*storia\*.
+
+[01:05](https://www.youtube.com/watch?v=abc123&t=65s) Dopo una pausa.
+
+[1:02:05](https://www.youtube.com/watch?v=abc123&t=3725s) Oltre un'ora --\> fine

@@ -1,0 +1,43 @@
+---
+source: src/transcript/json3.rs
+expression: segs
+---
+- startMs: 399
+  endMs: 2679
+  text: I fatti importanti da sapere sulla
+- startMs: 2679
+  endMs: 4920
+  text: Rivoluzione francese. La Rivoluzione
+- startMs: 4920
+  endMs: 7040
+  text: francese è uno degli eventi cardine
+- startMs: 7040
+  endMs: 10000
+  text: "della storia europea e mondiale, tanto"
+- startMs: 10000
+  endMs: 12280
+  text: "da segnare il passaggio dall'età moderna"
+- startMs: 12280
+  endMs: 14839
+  text: "all'età contemporanea. Come vedremo, la"
+- startMs: 14839
+  endMs: 16800
+  text: Rivoluzione francese porta con sé
+- startMs: 16800
+  endMs: 18600
+  text: importanti cambiamenti a livello
+- startMs: 18600
+  endMs: 20680
+  text: "sociale, politico e culturale,"
+- startMs: 20680
+  endMs: 22519
+  text: influenzando la storia del vecchio
+- startMs: 22519
+  endMs: 25439
+  text: continente in maniera impattante. Gli
+- startMs: 25439
+  endMs: 27640
+  text: antefatti della Rivoluzione francese si
+- startMs: 27640
+  endMs: 33000
+  text: inseriscono in un contesto di crisi che

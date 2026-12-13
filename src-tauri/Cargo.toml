@@ -1,11 +1,11 @@
 [package]
 name = "ytools"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "Strumenti per YouTube: transcript e download, tutto in locale."
+authors = ["ytools contributors"]
+license = "MIT"
 edition = "2024"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+default-run = "ytools"
 
 [lib]
 # The `_lib` suffix may seem redundant but it is necessary
@@ -14,15 +14,35 @@ edition = "2024"
 name = "ytools_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# Fake external tool (yt-dlp, whisper-cli, ffmpeg...) driven by a JSON scenario.
+# Only built for tests: `cargo test --features test-fakes`.
+[[bin]]
+name = "fake-tool"
+path = "tests/support/fake_tool.rs"
+required-features = ["test-fakes"]
+
+[features]
+test-fakes = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+thiserror = "2"
+regex = "1"
+which = "7"
+tempfile = "3"
+tokio = { version = "1", features = ["process", "io-util", "macros", "rt-multi-thread", "time", "sync", "fs"] }
+tokio-util = "0.7"
 
+[dev-dependencies]
+insta = { version = "1", features = ["yaml"] }
+proptest = "1"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

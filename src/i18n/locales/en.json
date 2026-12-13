@@ -9,7 +9,27 @@
   },
   "transcript": {
     "title": "Transcript",
-    "subtitle": "Get the text of a YouTube video: from its subtitles when available, otherwise with local Whisper."
+    "subtitle": "Get the text of a YouTube video: from its subtitles when available, otherwise with local Whisper.",
+    "urlLabel": "YouTube video link",
+    "urlPlaceholder": "https://www.youtube.com/watch?v=…",
+    "submit": "Get transcript",
+    "loadingInfo": "Reading video information…",
+    "loadingSubtitles": "Downloading subtitles…",
+    "track": "Subtitles",
+    "trackAuto": "automatic",
+    "trackManual": "by the author",
+    "sourceManual": "Subtitles by the author",
+    "sourceAuto": "YouTube automatic captions",
+    "sourceWhisper": "Local Whisper ({{model}})",
+    "noSubtitles": "This video has no subtitles. Local transcription with Whisper is coming soon.",
+    "whisper": "Re-transcribe with Whisper",
+    "showTimestamps": "Show timestamps",
+    "copy": "Copy all",
+    "copied": "Copied!",
+    "export": "Export",
+    "exported": "Saved to {{path}}",
+    "openAt": "Open on YouTube at {{time}}",
+    "stats": "{{paragraphs}} paragraphs · {{words}} words"
   },
   "download": {
     "title": "Download",
@@ -21,6 +41,24 @@
     "languageSystem": "System language"
   },
   "common": {
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "soon": "coming soon"
+  },
+  "errors": {
+    "details": "Details",
+    "invalid_url": "The link is not a valid YouTube video.",
+    "login_required": "This video requires signing in to YouTube (for example members-only content).",
+    "age_restricted": "This video is age-restricted and requires signing in to YouTube.",
+    "private_video": "This video is private.",
+    "geo_blocked": "This video is not available in your country.",
+    "bot_check": "YouTube asked to confirm you are not a bot. Try again later or switch network (for example by turning off your VPN).",
+    "unavailable": "The video is not available: removed, not yet published, or live.",
+    "network": "Connection problem. Check your network and try again.",
+    "no_subtitles": "The selected subtitles could not be downloaded.",
+    "tool_missing": "A required tool is missing (yt-dlp). Automatic setup is coming soon.",
+    "tool_failed": "yt-dlp returned an unexpected error.",
+    "cancelled": "Operation cancelled.",
+    "io": "Error reading or writing a file.",
+    "internal": "An unexpected error occurred."
   }
 }

@@ -1,0 +1,14 @@
+{
+ "wireMagic": "pb3",
+ "pens": [{}],
+ "wsWinStyles": [{}],
+ "wpWinPositions": [{}],
+ "events": [
+  {"tStartMs": 0, "dDurationMs": 4000, "segs": [{"utf8": "Welcome back to the channel,\ntoday we talk about rivers."}]},
+  {"tStartMs": 4000, "dDurationMs": 3500, "segs": [{"utf8": "Rivers shape the land"}]},
+  {"tStartMs": 7500, "dDurationMs": 2500, "segs": [{"utf8": "over millions of years."}]},
+  {"tStartMs": 10000, "dDurationMs": 1000, "segs": [{"utf8": "\n"}]},
+  {"tStartMs": 14000, "dDurationMs": 3000, "segs": [{"utf8": "[Music]"}]},
+  {"tStartMs": 18000, "dDurationMs": 4000, "segs": [{"utf8": "The Nile is the longest one."}]}
+ ]
+}

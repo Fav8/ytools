@@ -9,7 +9,27 @@
   },
   "transcript": {
     "title": "Transcript",
-    "subtitle": "Ottieni il testo di un video YouTube: dai sottotitoli se ci sono, altrimenti con Whisper in locale."
+    "subtitle": "Ottieni il testo di un video YouTube: dai sottotitoli se ci sono, altrimenti con Whisper in locale.",
+    "urlLabel": "Link del video YouTube",
+    "urlPlaceholder": "https://www.youtube.com/watch?v=…",
+    "submit": "Ottieni transcript",
+    "loadingInfo": "Leggo le informazioni del video…",
+    "loadingSubtitles": "Scarico i sottotitoli…",
+    "track": "Sottotitoli",
+    "trackAuto": "automatici",
+    "trackManual": "dell’autore",
+    "sourceManual": "Sottotitoli dell’autore",
+    "sourceAuto": "Sottotitoli automatici di YouTube",
+    "sourceWhisper": "Whisper in locale ({{model}})",
+    "noSubtitles": "Questo video non ha sottotitoli. La trascrizione in locale con Whisper arriverà a breve.",
+    "whisper": "Ritrascrivi con Whisper",
+    "showTimestamps": "Mostra timestamp",
+    "copy": "Copia tutto",
+    "copied": "Copiato!",
+    "export": "Esporta",
+    "exported": "Salvato in {{path}}",
+    "openAt": "Apri su YouTube a {{time}}",
+    "stats": "{{paragraphs}} paragrafi · {{words}} parole"
   },
   "download": {
     "title": "Download",
@@ -21,6 +41,24 @@
     "languageSystem": "Lingua di sistema"
   },
   "common": {
-    "comingSoon": "In arrivo"
+    "comingSoon": "In arrivo",
+    "soon": "in arrivo"
+  },
+  "errors": {
+    "details": "Dettagli",
+    "invalid_url": "Il link non è un video YouTube valido.",
+    "login_required": "Questo video richiede l’accesso a YouTube (ad esempio contenuti riservati ai membri).",
+    "age_restricted": "Questo video ha un limite di età e richiede l’accesso a YouTube.",
+    "private_video": "Questo video è privato.",
+    "geo_blocked": "Questo video non è disponibile nel tuo paese.",
+    "bot_check": "YouTube ha chiesto di confermare che non sei un bot. Riprova più tardi o cambia rete (ad esempio disattivando la VPN).",
+    "unavailable": "Il video non è disponibile: rimosso, non ancora pubblicato o in diretta.",
+    "network": "Problema di connessione. Controlla la rete e riprova.",
+    "no_subtitles": "Non è stato possibile scaricare i sottotitoli scelti.",
+    "tool_missing": "Manca uno strumento necessario (yt-dlp). La configurazione automatica arriverà a breve.",
+    "tool_failed": "yt-dlp ha restituito un errore inatteso.",
+    "cancelled": "Operazione annullata.",
+    "io": "Errore nel leggere o scrivere un file.",
+    "internal": "Si è verificato un errore inatteso."
   }
 }

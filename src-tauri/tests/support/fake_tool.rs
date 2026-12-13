@@ -1,0 +1,83 @@
+//! Fake external tool for integration and E2E tests.
+//!
+//! Copied in a temp `bin` dir under the real tool's name (yt-dlp.exe, whisper-cli.exe...) and
+//! driven by the JSON scenario in `FAKE_TOOL_SCENARIO`:
+//!
+//! ```json
+//! { "log": "C:/tmp/calls.jsonl",              // optional: append every argv as a JSON line
+//!   "rules": [
+//!     { "when": ["-J"],                         // all these args must be present (first match wins)
+//!       "stdout": ["line", "..."], "stdout_file": "path",   // printed to stdout
+//!       "stderr": ["..."],                      // printed to stderr
+//!       "delay_ms": 0,                          // pause between output lines
+//!       "write_o": { "suffix": "it-orig.json3", "from": "path" },  // writes the file yt-dlp would write for `-o`
+//!       "hang": false,                          // sleep "forever" after the output (for cancellation tests)
+//!       "crash": false,                         // abort instead of exiting
+//!       "exit": 0 } ] }
+//! ```
+
+use serde_json::Value;
+use std::io::Write;
+use std::time::Duration;
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let scenario_path = std::env::var("FAKE_TOOL_SCENARIO").expect("FAKE_TOOL_SCENARIO not set");
+    let scenario: Value = serde_json::from_str(&std::fs::read_to_string(&scenario_path).unwrap()).unwrap();
+
+    if let Some(log) = scenario.get("log").and_then(Value::as_str) {
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(log).unwrap();
+        writeln!(f, "{}", serde_json::to_string(&args).unwrap()).unwrap();
+    }
+
+    let rules = scenario.get("rules").and_then(Value::as_array).cloned().unwrap_or_default();
+    let rule = rules.iter().find(|r| {
+        r.get("when")
+            .and_then(Value::as_array)
+            .map(|w| w.iter().filter_map(Value::as_str).all(|needle| args.iter().any(|a| a == needle)))
+            .unwrap_or(true)
+    });
+    let Some(rule) = rule else {
+        eprintln!("fake-tool: no rule matches {args:?}");
+        std::process::exit(97);
+    };
+
+    let delay = Duration::from_millis(rule.get("delay_ms").and_then(Value::as_u64).unwrap_or(0));
+    let lines = |key: &str| -> Vec<String> {
+        rule.get(key)
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default()
+    };
+
+    if let Some(path) = rule.get("write_o") {
+        let o = args.iter().position(|a| a == "-o").and_then(|i| args.get(i + 1)).expect("no -o argument");
+        let suffix = path["suffix"].as_str().unwrap();
+        let target = o.replace("%(ext)s", suffix);
+        std::fs::copy(path["from"].as_str().unwrap(), target).unwrap();
+    }
+
+    let mut out = std::io::stdout();
+    if let Some(file) = rule.get("stdout_file").and_then(Value::as_str) {
+        out.write_all(&std::fs::read(file).unwrap()).unwrap();
+    }
+    let mut err = std::io::stderr();
+    for line in lines("stderr") {
+        writeln!(err, "{line}").unwrap();
+        err.flush().unwrap();
+        std::thread::sleep(delay);
+    }
+    for line in lines("stdout") {
+        writeln!(out, "{line}").unwrap();
+        out.flush().unwrap();
+        std::thread::sleep(delay);
+    }
+
+    if rule.get("hang").and_then(Value::as_bool).unwrap_or(false) {
+        std::thread::sleep(Duration::from_secs(600));
+    }
+    if rule.get("crash").and_then(Value::as_bool).unwrap_or(false) {
+        std::process::abort();
+    }
+    std::process::exit(rule.get("exit").and_then(Value::as_i64).unwrap_or(0) as i32);
+}
