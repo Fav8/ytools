@@ -1,7 +1,14 @@
 import type { Page } from "@playwright/test";
+import { allReady } from "../src/test/fixtures";
 
 /** One reply from the fake backend. */
-export type Reply = { result?: unknown; error?: unknown; delayMs?: number };
+export type Reply = {
+  result?: unknown;
+  error?: unknown;
+  delayMs?: number;
+  /** Messages streamed to the Channel passed in argument `arg` before replying. */
+  stream?: { arg: string; messages: unknown[]; intervalMs?: number; holdAfter?: { index: number; ms: number } };
+};
 
 /**
  * Fake backend: command name -> reply, or a list of replies consumed in order (the last one
@@ -14,6 +21,12 @@ export interface RecordedCall {
   args: Record<string, unknown>;
 }
 
+/** Commands every page load needs; tests override them as needed. */
+const DEFAULTS: Scenario = {
+  get_tool_statuses: { result: allReady },
+  get_settings: { result: { allowSystemTools: true, lastYtdlpCheck: null } },
+};
+
 /**
  * Replaces the Tauri IPC bridge before the app loads, so the real frontend runs in a normal
  * browser against a scripted backend. Also stubs the clipboard.
@@ -23,6 +36,7 @@ export async function installTauriMock(page: Page, scenario: Scenario) {
     const w = window as unknown as Record<string, unknown>;
     const calls: RecordedCall[] = [];
     const counters: Record<string, number> = {};
+    const callbacks = new Map<number, (data: unknown) => void>();
     w.__ytoolsCalls = calls;
     w.__ytoolsClipboard = null;
 
@@ -35,9 +49,15 @@ export async function installTauriMock(page: Page, scenario: Scenario) {
       },
     });
 
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     let callbackId = 0;
     w.__TAURI_INTERNALS__ = {
-      transformCallback: () => ++callbackId,
+      transformCallback: (cb: (data: unknown) => void) => {
+        const id = ++callbackId;
+        callbacks.set(id, cb);
+        return id;
+      },
+      unregisterCallback: (id: number) => callbacks.delete(id),
       invoke: async (cmd: string, args: Record<string, unknown> = {}) => {
         calls.push({ cmd, args: JSON.parse(JSON.stringify(args ?? {})) });
         const entry = scenario[cmd];
@@ -46,12 +66,20 @@ export async function installTauriMock(page: Page, scenario: Scenario) {
         const i = counters[cmd] ?? 0;
         counters[cmd] = i + 1;
         const reply = list[Math.min(i, list.length - 1)];
-        if (reply.delayMs) await new Promise((r) => setTimeout(r, reply.delayMs));
+        if (reply.stream) {
+          const channelId = (args[reply.stream.arg] as { id: number }).id;
+          for (const [index, message] of reply.stream.messages.entries()) {
+            callbacks.get(channelId)?.({ index, message });
+            await sleep(reply.stream.intervalMs ?? 0);
+            if (reply.stream.holdAfter?.index === index) await sleep(reply.stream.holdAfter.ms);
+          }
+        }
+        if (reply.delayMs) await sleep(reply.delayMs);
         if (reply.error !== undefined) throw reply.error;
         return reply.result ?? null;
       },
     };
-  }, scenario);
+  }, { ...DEFAULTS, ...scenario });
 }
 
 export async function recordedCalls(page: Page): Promise<RecordedCall[]> {

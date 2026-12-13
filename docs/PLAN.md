@@ -30,6 +30,14 @@ Schermata "Configurazione iniziale" con stato per ciascuna dipendenza (✓ trova
 | **whisper-cli** | Sidecar scaricato. x64: Vulkan compilato da noi in CI + CPU ufficiale come ripiego. ARM64: CPU ufficiale (la build Adreno/OpenCL va in crash, vedi `docs/SPIKE.md`). macOS: Metal. **Su ARM deve essere nativo**: x64 emulato è troppo lento. |
 | **Modelli Whisper** | Scaricati da Hugging Face solo al primo uso di Whisper, con verifica hash. Default `small`; disponibili `base`, `large-v3-turbo`. Gestione/cancellazione in Impostazioni. |
 
+**Implementato in M1** (dettagli in `src-tauri/src/setup/`):
+- Installazione in `%LOCALAPPDATA%\\it.ytools.app\\bin` (yt-dlp e Deno nella radice, `ffmpeg/` e `whisper/` in sottocartelle con le loro DLL), registro in `installed.json`.
+- Verifica SHA-256 obbligatoria: hash fissati nel codice per le versioni bloccate (Deno 2.9.9, whisper.cpp b5907), file di checksum ufficiali per quelle "latest" (`SHA2-256SUMS` di yt-dlp, `checksums.sha256` di FFmpeg). Un file che non corrisponde viene scartato.
+- **yt-dlp e whisper-cli sono sempre quelli di ytools** (mai quelli di sistema): yt-dlp perché deve restare aggiornato, whisper-cli perché serve una build specifica. Deno e ffmpeg di sistema vengono usati se compatibili e se l’utente non lo disattiva.
+- ffmpeg: build BtbN **LGPL "shared"** (57 MB ARM64 / 82 MB x64 invece di 119/171 MB della build statica).
+- macOS: per ora solo yt-dlp e Deno; ffmpeg va installato dall’utente (es. Homebrew) e whisper-cli richiede una build nostra (M3/M5).
+- Download in parallelo; un primo setup completo reale su ARM64 richiede ~60 s.
+
 - Dove un binario ARM64 ufficiale non esiste, si usa quello x64 sotto emulazione Prism (accettabile per yt-dlp/Deno/ffmpeg, **non** per whisper-cli).
 - Impostazioni: toggle "Usa sempre versioni interne" + percorso effettivo di ogni strumento (debug).
 

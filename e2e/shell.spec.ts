@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installTauriMock } from "./mock-tauri";
+
+test.beforeEach(async ({ page }) => {
+  await installTauriMock(page, {});
+});
 
 test.describe("app shell", () => {
   test("starts on Transcript and navigates through every section", async ({ page }) => {

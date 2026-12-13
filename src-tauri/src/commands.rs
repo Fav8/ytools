@@ -2,12 +2,15 @@
 
 use crate::error::AppResult;
 use crate::service::Services;
-use crate::tools::ToolLocation;
+use crate::setup::settings::AppSettings;
+use crate::setup::{SetupEvent, ToolStatus, YtDlpUpdate};
+use crate::tools::Tool;
 use crate::transcript::Transcript;
 use crate::transcript::export::{self, ExportFormat, ExportMeta, ExportOptions};
 use crate::ytdlp::info::{SubtitleTrack, VideoInfo};
 use std::path::PathBuf;
 use tauri::State;
+use tauri::ipc::Channel;
 use tokio_util::sync::CancellationToken;
 
 #[tauri::command]
@@ -48,6 +51,36 @@ pub async fn export_transcript(
 }
 
 #[tauri::command]
-pub fn get_tool_locations(services: State<'_, Services>) -> Vec<ToolLocation> {
-    services.tool_locations()
+pub async fn get_tool_statuses(services: State<'_, Services>) -> AppResult<Vec<ToolStatus>> {
+    Ok(services.tool_statuses().await)
+}
+
+#[tauri::command]
+pub async fn install_tools(
+    services: State<'_, Services>,
+    tools: Vec<Tool>,
+    on_event: Channel<SetupEvent>,
+) -> AppResult<Vec<ToolStatus>> {
+    let sink = move |e: SetupEvent| {
+        let _ = on_event.send(e);
+    };
+    Ok(services.install_tools(&tools, &sink, &CancellationToken::new()).await)
+}
+
+#[tauri::command]
+pub async fn update_ytdlp(services: State<'_, Services>, on_event: Channel<SetupEvent>) -> AppResult<YtDlpUpdate> {
+    let sink = move |e: SetupEvent| {
+        let _ = on_event.send(e);
+    };
+    services.update_ytdlp(&sink, &CancellationToken::new()).await
+}
+
+#[tauri::command]
+pub fn get_settings(services: State<'_, Services>) -> AppSettings {
+    services.settings()
+}
+
+#[tauri::command]
+pub fn set_allow_system_tools(services: State<'_, Services>, allow: bool) -> AppResult<AppSettings> {
+    services.update_settings(|s| s.allow_system_tools = allow)
 }

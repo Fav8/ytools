@@ -38,7 +38,24 @@
   "settings": {
     "title": "Impostazioni",
     "language": "Lingua dell'interfaccia",
-    "languageSystem": "Lingua di sistema"
+    "languageSystem": "Lingua di sistema",
+    "tools": {
+      "title": "Strumenti",
+      "allowSystem": "Usa Deno e ffmpeg già installati nel sistema, se compatibili",
+      "allowSystemHint": "Disattivalo se uno strumento di sistema dà problemi: ytools userà sempre le proprie versioni.",
+      "refresh": "Ricontrolla",
+      "updateYtdlp": "Aggiorna yt-dlp",
+      "updating": "Controllo aggiornamenti…",
+      "updated": "yt-dlp aggiornato alla versione {{version}}.",
+      "upToDate": "yt-dlp è già aggiornato ({{version}}).",
+      "installMissing": "Installa gli strumenti mancanti",
+      "origin": {
+        "internal": "di ytools",
+        "system": "di sistema"
+      },
+      "missing": "mancante",
+      "unavailable": "non disponibile"
+    }
   },
   "common": {
     "comingSoon": "In arrivo",
@@ -59,6 +76,39 @@
     "tool_failed": "yt-dlp ha restituito un errore inatteso.",
     "cancelled": "Operazione annullata.",
     "io": "Errore nel leggere o scrivere un file.",
-    "internal": "Si è verificato un errore inatteso."
+    "internal": "Si è verificato un errore inatteso.",
+    "unsupported": "Questo strumento non è ancora disponibile per il tuo sistema.",
+    "download_failed": "Il download non è riuscito. Riprova più tardi.",
+    "checksum_mismatch": "Il file scaricato non corrisponde a quello ufficiale ed è stato scartato per sicurezza."
+  },
+  "setup": {
+    "title": "Configurazione iniziale",
+    "intro": "Per funzionare ytools usa alcuni strumenti gratuiti e open source. Li scarico dai siti ufficiali, ne verifico l’integrità e li installo solo per ytools: il resto del computer non viene toccato.",
+    "checking": "Controllo gli strumenti presenti…",
+    "install": "Installa",
+    "retry": "Riprova",
+    "skip": "Salta per ora",
+    "continue": "Inizia a usare ytools",
+    "allDone": "Tutto pronto!",
+    "someFailed": "Alcuni strumenti non sono stati installati.",
+    "requiredFailed": "Senza gli strumenti obbligatori ytools non può funzionare. Controlla la connessione e riprova.",
+    "required": "obbligatorio",
+    "optional": "per Whisper e download",
+    "state": {
+      "waiting": "Da installare",
+      "ready": "Pronto",
+      "downloading": "Scarico… {{done}} / {{total}}",
+      "downloadingNoTotal": "Scarico… {{done}}",
+      "installing": "Installo…",
+      "failed": "Errore",
+      "unavailable": "Non disponibile su questo sistema",
+      "found": "Trovato nel sistema"
+    },
+    "desc": {
+      "yt-dlp": "Legge video e sottotitoli da YouTube",
+      "deno": "Necessario a yt-dlp per comunicare con YouTube",
+      "ffmpeg": "Converte audio e video",
+      "whisper-cli": "Trascrive l’audio in locale"
+    }
   }
 }

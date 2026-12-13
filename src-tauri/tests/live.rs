@@ -11,13 +11,13 @@
 use tokio_util::sync::CancellationToken;
 use ytools_lib::error::ErrorCode;
 use ytools_lib::service::Services;
-use ytools_lib::tools;
 
 /// ~10 min Italian video with automatic captions only.
 const IT_AUTO: &str = "https://www.youtube.com/watch?v=YtnTx5MqlRM";
 
+/// Uses `YTOOLS_BIN_DIR` (read by `Services::new`) to find the real tools.
 fn services() -> Services {
-    Services { bin_dirs: tools::search_dirs(None), tool_env: vec![] }
+    Services::new(std::env::temp_dir().join("ytools-live-unused"), None)
 }
 
 macro_rules! skip_if_blocked {
@@ -65,4 +65,33 @@ async fn live_nonexistent_video_is_unavailable() {
         return;
     }
     assert_eq!(err.code, ErrorCode::Unavailable, "{err:?}");
+}
+
+/// Downloads the real tools for this platform from GitHub into a temp dir: proves that the
+/// URLs and pinned SHA-256 hashes in the manifest are right and that every tool runs.
+#[tokio::test]
+#[ignore = "live: downloads ~150 MB from GitHub"]
+async fn live_setup_installs_real_tools() {
+    use std::sync::Mutex;
+    use ytools_lib::setup::{SetupEvent, ToolState};
+    use ytools_lib::tools::Tool;
+
+    let dir = tempfile::tempdir().unwrap();
+    let services = Services::isolated(dir.path().join("bin"));
+    let failures = Mutex::new(Vec::new());
+    let sink = |e: SetupEvent| {
+        if let SetupEvent::Failed { tool, error } = e {
+            failures.lock().unwrap().push((tool, error));
+        }
+    };
+    let started = std::time::Instant::now();
+    let statuses = services.install_tools(&Tool::ALL, &sink, &CancellationToken::new()).await;
+    eprintln!("installed in {:?}", started.elapsed());
+    assert!(failures.lock().unwrap().is_empty(), "{:?}", failures.lock().unwrap());
+    for s in &statuses {
+        eprintln!("{:?}: {:?} {:?}", s.tool, s.state, s.version);
+        if s.installable {
+            assert_eq!(s.state, ToolState::Ready, "{s:?}");
+        }
+    }
 }

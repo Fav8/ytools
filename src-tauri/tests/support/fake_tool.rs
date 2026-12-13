@@ -6,7 +6,8 @@
 //! ```json
 //! { "log": "C:/tmp/calls.jsonl",              // optional: append every argv as a JSON line
 //!   "rules": [
-//!     { "when": ["-J"],                         // all these args must be present (first match wins)
+//!     { "program": "deno",                      // optional: only when invoked as deno(.exe)
+//!       "when": ["-J"],                         // all these args must be present (first match wins)
 //!       "stdout": ["line", "..."], "stdout_file": "path",   // printed to stdout
 //!       "stderr": ["..."],                      // printed to stderr
 //!       "delay_ms": 0,                          // pause between output lines
@@ -27,15 +28,22 @@ fn main() {
 
     if let Some(log) = scenario.get("log").and_then(Value::as_str) {
         let mut f = std::fs::OpenOptions::new().create(true).append(true).open(log).unwrap();
-        writeln!(f, "{}", serde_json::to_string(&args).unwrap()).unwrap();
+        // One write per line: several fake tools may run concurrently and append to the same log.
+        let line = format!("{}\n", serde_json::to_string(&args).unwrap());
+        f.write_all(line.as_bytes()).unwrap();
     }
 
+    let program = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+        .unwrap_or_default();
     let rules = scenario.get("rules").and_then(Value::as_array).cloned().unwrap_or_default();
     let rule = rules.iter().find(|r| {
-        r.get("when")
-            .and_then(Value::as_array)
-            .map(|w| w.iter().filter_map(Value::as_str).all(|needle| args.iter().any(|a| a == needle)))
-            .unwrap_or(true)
+        r.get("program").and_then(Value::as_str).is_none_or(|p| p == program)
+            && r.get("when")
+                .and_then(Value::as_array)
+                .map(|w| w.iter().filter_map(Value::as_str).all(|needle| args.iter().any(|a| a == needle)))
+                .unwrap_or(true)
     });
     let Some(rule) = rule else {
         eprintln!("fake-tool: no rule matches {args:?}");

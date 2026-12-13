@@ -39,10 +39,16 @@ which = "7"
 tempfile = "3"
 tokio = { version = "1", features = ["process", "io-util", "macros", "rt-multi-thread", "time", "sync", "fs"] }
 tokio-util = "0.7"
+reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "stream", "http2", "charset"] }
+sha2 = "0.11.3"
+hex = "0.4.3"
+futures-util = "0.3.34"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 insta = { version = "1", features = ["yaml"] }
 proptest = "1"
+wiremock = "0.6.5"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

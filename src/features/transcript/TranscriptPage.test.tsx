@@ -1,27 +1,12 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import type { InvokeArgs } from "@tauri-apps/api/core";
+import { clearMocks } from "@tauri-apps/api/mocks";
+import { backend } from "@/test/ipc";
 import { TranscriptPage } from "./TranscriptPage";
 import { infoAutoOnly, infoNoSubs, transcriptEn, transcriptIt, VIDEO_URL } from "@/test/fixtures";
 import itCatalog from "@/i18n/locales/it.json";
 import enCatalog from "@/i18n/locales/en.json";
 import type { ErrorCode } from "@/lib/api";
-
-type Handler = (args: Record<string, unknown>) => unknown;
-
-/** Installs a fake backend and records every call. */
-function backend(handlers: Record<string, Handler>) {
-  const calls: { cmd: string; args: Record<string, unknown> }[] = [];
-  mockIPC((cmd: string, args?: InvokeArgs) => {
-    const a = (args ?? {}) as Record<string, unknown>;
-    calls.push({ cmd, args: a });
-    const h = handlers[cmd];
-    if (!h) throw new Error(`unexpected command ${cmd}`);
-    return h(a);
-  });
-  return calls;
-}
 
 const happyPath = {
   get_video_info: () => infoAutoOnly,
@@ -235,7 +220,8 @@ describe("TranscriptPage", () => {
 describe("error messages", () => {
   const codes: ErrorCode[] = [
     "invalid_url", "login_required", "age_restricted", "private_video", "geo_blocked", "bot_check",
-    "unavailable", "network", "no_subtitles", "tool_missing", "tool_failed", "cancelled", "io", "internal",
+    "unavailable", "network", "no_subtitles", "tool_missing", "unsupported", "download_failed",
+    "checksum_mismatch", "tool_failed", "cancelled", "io", "internal",
   ];
   it.each(codes)("%s is translated in Italian and English", (code) => {
     expect((itCatalog.errors as Record<string, string>)[code]).toBeTruthy();

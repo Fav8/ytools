@@ -40,10 +40,9 @@ impl FakeTools {
     }
 
     pub fn services(&self) -> Services {
-        Services {
-            bin_dirs: vec![self.dir.path().to_path_buf()],
-            tool_env: vec![(OsString::from("FAKE_TOOL_SCENARIO"), self.scenario.clone().into_os_string())],
-        }
+        let mut s = Services::isolated(self.dir.path().to_path_buf());
+        s.tool_env = vec![(OsString::from("FAKE_TOOL_SCENARIO"), self.scenario.clone().into_os_string())];
+        s
     }
 
     /// Every argv the fake tools were called with, in order.

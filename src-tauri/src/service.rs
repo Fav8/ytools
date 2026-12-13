@@ -2,32 +2,116 @@
 //! end-to-end against the fake tools.
 
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::tools::{self, Tool, ToolLocation};
+use crate::setup::download::Downloader;
+use crate::setup::manifest::Mirrors;
+use crate::setup::manifest::{self, Source};
+use crate::setup::platform::Platform;
+use crate::setup::settings::{self, AppSettings};
+use crate::tools::{self, Tool};
 use crate::transcript::{Transcript, TranscriptSource};
 use crate::ytdlp::{self, YtDlp, info::SubtitleTrack, info::VideoInfo};
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 use tokio_util::sync::CancellationToken;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct Services {
-    /// ytools' own tool directories, searched before the system PATH.
-    pub bin_dirs: Vec<PathBuf>,
+    /// ytools' own `bin` directory, where the setup installs tools.
+    pub install_dir: PathBuf,
+    /// Extra directories searched first (`YTOOLS_BIN_DIR`, for development).
+    pub extra_dirs: Vec<PathBuf>,
     /// Extra environment for spawned tools (tests only).
     pub tool_env: Vec<(OsString, OsString)>,
+    pub mirrors: Mirrors,
+    pub platform: Platform,
+    pub downloader: Downloader,
+    /// Replaces the built-in download sources (tests only).
+    pub source_overrides: Option<HashMap<Tool, Source>>,
+    /// Replaces the system PATH used to find system tools (tests only).
+    pub system_path: Option<OsString>,
+    /// Where settings are persisted (`None` = memory only).
+    pub settings_path: Option<PathBuf>,
+    settings: Arc<Mutex<AppSettings>>,
+    pub(crate) install_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Services {
-    pub fn tool_locations(&self) -> Vec<ToolLocation> {
-        Tool::ALL.iter().map(|t| tools::locate(*t, &self.bin_dirs)).collect()
+    pub fn new(install_dir: PathBuf, settings_path: Option<PathBuf>) -> Self {
+        let settings = settings_path.as_deref().map(settings::load).unwrap_or_default();
+        Self {
+            install_dir,
+            extra_dirs: tools::search_dirs(None),
+            tool_env: Vec::new(),
+            mirrors: Mirrors::default(),
+            platform: Platform::current(),
+            downloader: Downloader::default(),
+            source_overrides: None,
+            system_path: None,
+            settings_path,
+            settings: Arc::new(Mutex::new(settings)),
+            install_lock: Arc::default(),
+        }
+    }
+
+    /// Isolated services for tests: only `install_dir` is searched, never the system PATH.
+    pub fn isolated(install_dir: PathBuf) -> Self {
+        let s = Self { extra_dirs: Vec::new(), ..Self::new(install_dir, None) };
+        s.settings.lock().unwrap().allow_system_tools = false;
+        s
+    }
+
+    pub fn bin_dirs(&self) -> Vec<PathBuf> {
+        let mut dirs = self.extra_dirs.clone();
+        dirs.push(self.install_dir.clone());
+        dirs
+    }
+
+    pub fn settings(&self) -> AppSettings {
+        self.settings.lock().unwrap().clone()
+    }
+
+    pub fn allow_system(&self) -> bool {
+        self.settings.lock().unwrap().allow_system_tools
+    }
+
+    pub fn update_settings(&self, f: impl FnOnce(&mut AppSettings)) -> AppResult<AppSettings> {
+        let mut s = self.settings.lock().unwrap();
+        f(&mut s);
+        if let Some(path) = &self.settings_path {
+            settings::save(path, &*s)?;
+        }
+        Ok(s.clone())
+    }
+
+    /// Where to download `tool` from on this platform.
+    pub fn source(&self, tool: Tool) -> Option<Source> {
+        match &self.source_overrides {
+            Some(map) => map.get(&tool).cloned(),
+            None => manifest::source(tool, self.platform, &self.mirrors),
+        }
+    }
+
+    /// A copy of `tool` on the system PATH, if system tools are allowed for it.
+    pub fn system_tool(&self, tool: Tool) -> Option<PathBuf> {
+        if !self.allow_system() || !tool.system_allowed() {
+            return None;
+        }
+        match &self.system_path {
+            Some(path) => which::which_in(tool.exe_name(), Some(path), ".").ok(),
+            None => which::which(tool.exe_name()).ok(),
+        }
+    }
+
+    fn locate(&self, tool: Tool) -> Option<PathBuf> {
+        tools::locate_internal(tool, &self.bin_dirs()).map(|l| l.path).or_else(|| self.system_tool(tool))
     }
 
     fn ytdlp(&self) -> AppResult<YtDlp> {
-        let exe = tools::locate(Tool::YtDlp, &self.bin_dirs)
-            .path
-            .ok_or_else(|| AppError::new(ErrorCode::ToolMissing, "yt-dlp not found"))?;
-        let deno = tools::locate(Tool::Deno, &self.bin_dirs).path;
-        let ffmpeg_dir = tools::locate(Tool::Ffmpeg, &self.bin_dirs).path.and_then(|p| p.parent().map(PathBuf::from));
+        let exe = self.locate(Tool::YtDlp).ok_or_else(|| AppError::new(ErrorCode::ToolMissing, "yt-dlp not found"))?;
+        let deno = self.locate(Tool::Deno);
+        let ffmpeg_dir = self.locate(Tool::Ffmpeg).and_then(|p| p.parent().map(PathBuf::from));
         Ok(YtDlp { exe, deno, ffmpeg_dir, env: self.tool_env.clone() })
     }
 

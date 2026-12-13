@@ -1,5 +1,5 @@
 /** Sample backend data shared by component tests (Vitest) and UI E2E tests (Playwright). */
-import type { Transcript, VideoInfo } from "@/lib/api";
+import type { SetupEvent, ToolStatus, Transcript, VideoInfo } from "@/lib/api";
 
 export const VIDEO_URL = "https://youtu.be/YtnTx5MqlRM";
 
@@ -48,3 +48,42 @@ export const transcriptEn: Transcript = {
   segments: [{ startMs: 0, endMs: 2000, text: "The important facts." }],
   paragraphs: [{ startMs: 0, endMs: 2000, text: "The important facts." }],
 };
+
+const status = (tool: ToolStatus["tool"], over: Partial<ToolStatus> = {}): ToolStatus => ({
+  tool,
+  state: "ready",
+  origin: "internal",
+  path: `C:\\Users\\me\\AppData\\Local\\it.ytools.app\\bin\\${tool}.exe`,
+  version: { "yt-dlp": "2026.12.12", deno: "2.9.9", ffmpeg: "n8.1", "whisper-cli": "b5907" }[tool],
+  required: tool === "yt-dlp" || tool === "deno",
+  installable: true,
+  problem: null,
+  ...over,
+});
+
+export const allReady: ToolStatus[] = [status("yt-dlp"), status("deno"), status("ffmpeg"), status("whisper-cli")];
+
+const missing = { state: "missing", origin: null, path: null, version: null } as const;
+export const freshMachine: ToolStatus[] = [
+  status("yt-dlp", missing),
+  status("deno", missing),
+  status("ffmpeg", missing),
+  status("whisper-cli", missing),
+];
+
+/** Required tools ready, optional ones missing. */
+export const optionalMissing: ToolStatus[] = [
+  status("yt-dlp"),
+  status("deno", { origin: "system", path: "C:\\Program Files\\deno\\deno.exe" }),
+  status("ffmpeg", missing),
+  status("whisper-cli", missing),
+];
+
+/** A successful install of every tool, as the backend would stream it. */
+export const installEvents: SetupEvent[] = (["yt-dlp", "deno", "ffmpeg", "whisper-cli"] as const).flatMap((tool) => [
+  { event: "started", tool },
+  { event: "progress", tool, downloaded: 1024 * 1024, total: 2 * 1024 * 1024 },
+  { event: "progress", tool, downloaded: 2 * 1024 * 1024, total: 2 * 1024 * 1024 },
+  { event: "installing", tool },
+  { event: "done", tool, version: "1.0" },
+]);

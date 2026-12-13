@@ -38,7 +38,24 @@
   "settings": {
     "title": "Settings",
     "language": "Interface language",
-    "languageSystem": "System language"
+    "languageSystem": "System language",
+    "tools": {
+      "title": "Tools",
+      "allowSystem": "Use Deno and ffmpeg already installed on the system, if compatible",
+      "allowSystemHint": "Turn this off if a system tool misbehaves: ytools will always use its own copies.",
+      "refresh": "Check again",
+      "updateYtdlp": "Update yt-dlp",
+      "updating": "Checking for updates…",
+      "updated": "yt-dlp updated to version {{version}}.",
+      "upToDate": "yt-dlp is already up to date ({{version}}).",
+      "installMissing": "Install missing tools",
+      "origin": {
+        "internal": "ytools",
+        "system": "system"
+      },
+      "missing": "missing",
+      "unavailable": "not available"
+    }
   },
   "common": {
     "comingSoon": "Coming soon",
@@ -59,6 +76,39 @@
     "tool_failed": "yt-dlp returned an unexpected error.",
     "cancelled": "Operation cancelled.",
     "io": "Error reading or writing a file.",
-    "internal": "An unexpected error occurred."
+    "internal": "An unexpected error occurred.",
+    "unsupported": "This tool is not available for your system yet.",
+    "download_failed": "The download failed. Please try again later.",
+    "checksum_mismatch": "The downloaded file does not match the official one and was discarded for safety."
+  },
+  "setup": {
+    "title": "First-time setup",
+    "intro": "ytools relies on a few free, open-source tools. I download them from their official sites, verify their integrity and install them for ytools only: nothing else on your computer is touched.",
+    "checking": "Checking installed tools…",
+    "install": "Install",
+    "retry": "Retry",
+    "skip": "Skip for now",
+    "continue": "Start using ytools",
+    "allDone": "All set!",
+    "someFailed": "Some tools could not be installed.",
+    "requiredFailed": "ytools cannot work without the required tools. Check your connection and try again.",
+    "required": "required",
+    "optional": "for Whisper and downloads",
+    "state": {
+      "waiting": "To install",
+      "ready": "Ready",
+      "downloading": "Downloading… {{done}} / {{total}}",
+      "downloadingNoTotal": "Downloading… {{done}}",
+      "installing": "Installing…",
+      "failed": "Error",
+      "unavailable": "Not available on this system",
+      "found": "Found on the system"
+    },
+    "desc": {
+      "yt-dlp": "Reads videos and subtitles from YouTube",
+      "deno": "Needed by yt-dlp to talk to YouTube",
+      "ffmpeg": "Converts audio and video",
+      "whisper-cli": "Transcribes audio locally"
+    }
   }
 }

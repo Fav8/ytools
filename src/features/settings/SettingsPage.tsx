@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/PageHeader";
+import { ToolsSection } from "./ToolsSection";
 import { LANGUAGE_STORAGE_KEY, setUiLanguage, type SupportedLanguage } from "@/i18n";
 
 const LANGUAGE_LABELS: Record<SupportedLanguage, string> = {
@@ -12,7 +13,7 @@ export function SettingsPage() {
   const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY) ?? "system";
 
   return (
-    <section data-testid="page-settings">
+    <section data-testid="page-settings" className="mx-auto flex max-w-3xl flex-col gap-8">
       <PageHeader title={t("settings.title")} />
       <label className="flex max-w-sm flex-col gap-2 text-sm">
         <span className="font-medium">{t("settings.language")}</span>
@@ -33,6 +34,7 @@ export function SettingsPage() {
           ))}
         </select>
       </label>
+      <ToolsSection />
     </section>
   );
 }

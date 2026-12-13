@@ -1,7 +1,7 @@
 /**
  * Typed wrappers over the Tauri commands. Types mirror the Rust structs (camelCase via serde).
  */
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { save } from "@tauri-apps/plugin-dialog";
 
@@ -16,6 +16,9 @@ export type ErrorCode =
   | "network"
   | "no_subtitles"
   | "tool_missing"
+  | "unsupported"
+  | "download_failed"
+  | "checksum_mismatch"
   | "tool_failed"
   | "cancelled"
   | "io"
@@ -81,6 +84,53 @@ export interface ExportOptions {
   header: boolean;
 }
 
+export type Tool = "yt-dlp" | "deno" | "ffmpeg" | "whisper-cli";
+export const TOOLS: Tool[] = ["yt-dlp", "deno", "ffmpeg", "whisper-cli"];
+
+export interface ToolStatus {
+  tool: Tool;
+  state: "ready" | "missing" | "unavailable";
+  origin: "internal" | "system" | null;
+  path: string | null;
+  version: string | null;
+  required: boolean;
+  installable: boolean;
+  problem: string | null;
+}
+
+export type SetupEvent =
+  | { event: "started"; tool: Tool }
+  | { event: "progress"; tool: Tool; downloaded: number; total: number | null }
+  | { event: "installing"; tool: Tool }
+  | { event: "done"; tool: Tool; version: string | null }
+  | { event: "failed"; tool: Tool; error: AppError };
+
+export interface AppSettings {
+  allowSystemTools: boolean;
+  lastYtdlpCheck: number | null;
+}
+
+export interface YtDlpUpdate {
+  updated: boolean;
+  version: string | null;
+}
+
+/** Tools the setup screen must install before the app can be used. */
+export function toolsToInstall(statuses: ToolStatus[]): Tool[] {
+  return statuses.filter((s) => s.state === "missing" && s.installable).map((s) => s.tool);
+}
+
+/** The core feature (transcript from subtitles) works. */
+export function requiredReady(statuses: ToolStatus[]): boolean {
+  return statuses.filter((s) => s.required).every((s) => s.state === "ready");
+}
+
+function channel(onEvent: (e: SetupEvent) => void): Channel<SetupEvent> {
+  const ch = new Channel<SetupEvent>();
+  ch.onmessage = onEvent;
+  return ch;
+}
+
 /** Normalizes anything thrown by `invoke` into an `AppError`. */
 export function toAppError(e: unknown): AppError {
   if (e && typeof e === "object" && "code" in e && "message" in e) return e as AppError;
@@ -109,6 +159,14 @@ export const api = {
     options: ExportOptions,
   ) => call<void>("export_transcript", { path, transcript, format, meta, options }),
 
+  getToolStatuses: () => call<ToolStatus[]>("get_tool_statuses"),
+  installTools: (tools: Tool[], onEvent: (e: SetupEvent) => void) =>
+    call<ToolStatus[]>("install_tools", { tools, onEvent: channel(onEvent) }),
+  updateYtdlp: (onEvent: (e: SetupEvent) => void = () => {}) =>
+    call<YtDlpUpdate>("update_ytdlp", { onEvent: channel(onEvent) }),
+  getSettings: () => call<AppSettings>("get_settings"),
+  setAllowSystemTools: (allow: boolean) => call<AppSettings>("set_allow_system_tools", { allow }),
+
   openUrl: (url: string) => openUrl(url),
   /** Returns the chosen path, or null if the user cancelled. */
   saveDialog: (defaultPath: string, format: ExportFormat) =>
@@ -127,6 +185,13 @@ export function formatTimestamp(ms: number): string {
   const s = total % 60;
   const pad = (n: number) => String(n).padStart(2, "0");
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+/** "12,3 MB" (Italian) / "12.3 MB" (English) */
+export function formatBytes(bytes: number, locale: string): string {
+  if (bytes < 1024 * 1024) return `${Math.max(0, Math.round(bytes / 1024))} KB`;
+  const mb = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return `${mb.format(bytes / (1024 * 1024))} MB`;
 }
 
 /** Turns a video title into a safe file name (Windows-forbidden characters removed). */

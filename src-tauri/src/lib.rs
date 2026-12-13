@@ -2,6 +2,7 @@ pub mod commands;
 pub mod error;
 pub mod process;
 pub mod service;
+pub mod setup;
 pub mod tools;
 pub mod transcript;
 pub mod ytdlp;
@@ -15,8 +16,21 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let app_bin_dir = app.path().app_local_data_dir().ok().map(|d| d.join("bin"));
-            app.manage(Services { bin_dirs: tools::search_dirs(app_bin_dir), tool_env: Vec::new() });
+            let data_dir = app.path().app_local_data_dir()?;
+            let config_dir = app.path().app_config_dir()?;
+            let services = Services::new(data_dir.join("bin"), Some(config_dir.join("settings.json")));
+
+            // Keep yt-dlp fresh: YouTube changes often and old versions stop working.
+            let background = services.clone();
+            tauri::async_runtime::spawn(async move {
+                match background.auto_update_ytdlp().await {
+                    Ok(Some(u)) if u.updated => eprintln!("yt-dlp updated to {:?}", u.version),
+                    Ok(_) => {}
+                    Err(e) => eprintln!("yt-dlp update check failed: {e}"),
+                }
+            });
+
+            app.manage(services);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -24,7 +38,11 @@ pub fn run() {
             commands::get_youtube_transcript,
             commands::render_transcript,
             commands::export_transcript,
-            commands::get_tool_locations,
+            commands::get_tool_statuses,
+            commands::install_tools,
+            commands::update_ytdlp,
+            commands::get_settings,
+            commands::set_allow_system_tools,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

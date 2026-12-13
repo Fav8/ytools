@@ -113,14 +113,10 @@ async fn invalid_url_never_reaches_yt_dlp() {
 
 #[tokio::test]
 async fn missing_yt_dlp_is_reported() {
+    // Isolated services never look at the system PATH, so this holds on any machine.
     let fake = FakeTools::new(&[]);
-    let mut services = fake.services();
-    // Make sure a yt-dlp on the developer's PATH does not leak into the test.
-    services.bin_dirs = vec![fake.dir.path().to_path_buf()];
-    if which::which("yt-dlp").is_ok() {
-        return; // cannot test the "missing" case on this machine
-    }
-    let err = services.video_info(URL, &CancellationToken::new()).await.unwrap_err();
+    fake.scenario(json!([]));
+    let err = fake.services().video_info(URL, &CancellationToken::new()).await.unwrap_err();
     assert_eq!(err.code, ErrorCode::ToolMissing);
 }
 
