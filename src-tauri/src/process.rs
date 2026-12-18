@@ -58,6 +58,9 @@ pub fn command(program: &Path, env: &[(OsString, OsString)]) -> Command {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
+    // Its own process group, so that `ProcessTree` can kill the descendants too.
+    #[cfg(unix)]
+    cmd.process_group(0);
     cmd
 }
 

@@ -1,2 +1,5 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# LF everywhere, also on Windows: fixtures and snapshots are compared byte by byte.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary

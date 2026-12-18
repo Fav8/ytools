@@ -46,16 +46,28 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(unix)]
 mod imp {
-    /// Not implemented outside Windows: only the direct child is killed (by the caller).
-    pub struct ProcessTree;
+    /// The process group led by the child (see `process::command`). Dropping it kills every
+    /// process still in the group; unlike on Windows, a crash of ytools does not.
+    pub struct ProcessTree(libc::pid_t);
 
     impl ProcessTree {
-        pub fn attach(_: &tokio::process::Child) -> std::io::Result<Self> {
-            Ok(Self)
+        pub fn attach(child: &tokio::process::Child) -> std::io::Result<Self> {
+            let pid = child.id().ok_or_else(|| std::io::Error::other("process already finished"))?;
+            Ok(Self(pid as libc::pid_t))
         }
-        pub fn kill(&self) {}
+
+        pub fn kill(&self) {
+            // SAFETY: plain syscall without pointers; an empty group is just an ESRCH error.
+            unsafe { libc::killpg(self.0, libc::SIGKILL) };
+        }
+    }
+
+    impl Drop for ProcessTree {
+        fn drop(&mut self) {
+            self.kill();
+        }
     }
 }
 

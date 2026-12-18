@@ -62,7 +62,7 @@ Schermata "Configurazione iniziale" con stato per ciascuna dipendenza (✓ trova
 - Video: risoluzione massima; a parità di risoluzione H.264 + AAC, compatibili con ogni player ed editor (AV1/VP9 solo oltre 1080p o se manca H.264).
 - Il lavoro avviene in una cartella temporanea: nella cartella scelta arriva solo il file finito.
 - Un download alla volta; le dirette sono rifiutate.
-- Annullare termina l'intero albero di processi (Job Object su Windows): `yt-dlp.exe` avvia un secondo processo che altrimenti continuerebbe a scaricare. Vale anche per Whisper. Su Mac non è ancora gestito.
+- Annullare termina l'intero albero di processi (Job Object su Windows): `yt-dlp.exe` avvia un secondo processo che altrimenti continuerebbe a scaricare. Vale anche per Whisper. Su Mac si usa un gruppo di processi.
 
 ### Concorrenza e ciclo di vita
 - Una sola trascrizione Whisper alla volta; download e trascrizione possono girare in parallelo.
