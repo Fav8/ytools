@@ -87,6 +87,38 @@ impl YtDlp {
     }
 }
 
+impl YtDlp {
+    /// Downloads only the audio track into `workdir`; returns the file path.
+    /// `on_percent` receives the download percentage.
+    pub async fn download_audio(
+        &self,
+        url: &str,
+        workdir: &Path,
+        cancel: &CancellationToken,
+        mut on_percent: impl FnMut(f32),
+    ) -> AppResult<PathBuf> {
+        let mut cmd = self.command();
+        cmd.args(["-f", "bestaudio/best", "--newline", "--no-part", "-o"])
+            .arg(workdir.join("audio.%(ext)s"))
+            .args(["--", url]);
+        let finished = process::run_streaming(cmd, cancel, |line| {
+            if let process::StreamLine::Stdout(l) = line
+                && let Some(p) = crate::whisper::parse::ytdlp_percent(&l)
+            {
+                on_percent(p);
+            }
+        })
+        .await
+        .map_err(map_process_error)?;
+        if !finished.success() {
+            let code = errors::classify(&finished.stderr);
+            return Err(AppError::new(code, "yt-dlp failed").with_details(process::tail(&finished.stderr, 15)));
+        }
+        crate::whisper::pipeline::find_audio(workdir)
+            .ok_or_else(|| AppError::new(ErrorCode::ToolFailed, "yt-dlp did not write the audio file"))
+    }
+}
+
 fn find_subtitle_file(dir: &Path) -> std::io::Result<Option<PathBuf>> {
     let mut found: Vec<PathBuf> = std::fs::read_dir(dir)?
         .filter_map(|e| e.ok().map(|e| e.path()))

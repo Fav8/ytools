@@ -1,5 +1,13 @@
 /** Sample backend data shared by component tests (Vitest) and UI E2E tests (Playwright). */
-import type { SetupEvent, ToolStatus, Transcript, VideoInfo } from "@/lib/api";
+import type {
+  AppSettings,
+  ModelStatus,
+  SetupEvent,
+  ToolStatus,
+  Transcript,
+  VideoInfo,
+  WhisperEvent,
+} from "@/lib/api";
 
 export const VIDEO_URL = "https://youtu.be/YtnTx5MqlRM";
 
@@ -87,3 +95,40 @@ export const installEvents: SetupEvent[] = (["yt-dlp", "deno", "ffmpeg", "whispe
   { event: "installing", tool },
   { event: "done", tool, version: "1.0" },
 ]);
+
+export const settings: AppSettings = { allowSystemTools: true, lastYtdlpCheck: null, whisperModel: "small" };
+
+export const models: ModelStatus[] = [
+  { id: "base", sizeBytes: 147_951_465, installed: true },
+  { id: "small", sizeBytes: 487_601_967, installed: false },
+  { id: "large-v3-turbo", sizeBytes: 1_624_555_275, installed: false },
+];
+
+export const transcriptWhisper: Transcript = {
+  source: { kind: "whisper", model: "small" },
+  language: "it",
+  segments: [
+    { startMs: 0, endMs: 5800, text: "I fatti importanti da sapere sulla rivoluzione francese." },
+    { startMs: 12120, endMs: 20000, text: "La rivoluzione francese è uno degli eventi cardine." },
+  ],
+  paragraphs: [
+    { startMs: 0, endMs: 5800, text: "I fatti importanti da sapere sulla rivoluzione francese." },
+    { startMs: 12120, endMs: 20000, text: "La rivoluzione francese è uno degli eventi cardine." },
+  ],
+};
+
+/** A full Whisper run as the backend streams it. */
+export const whisperEvents: WhisperEvent[] = [
+  { event: "stage", stage: "downloadingModel" },
+  { event: "progress", stage: "downloadingModel", percent: 100 },
+  { event: "stage", stage: "downloadingAudio" },
+  { event: "progress", stage: "downloadingAudio", percent: 100 },
+  { event: "stage", stage: "converting" },
+  { event: "stage", stage: "transcribing" },
+  { event: "language", language: "it" },
+  { event: "progress", stage: "transcribing", percent: 40 },
+  { event: "segment", segment: transcriptWhisper.segments[0] },
+  { event: "progress", stage: "transcribing", percent: 80 },
+  { event: "segment", segment: transcriptWhisper.segments[1] },
+  { event: "progress", stage: "transcribing", percent: 100 },
+];

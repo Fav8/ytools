@@ -3,11 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { ToolsSection } from "./ToolsSection";
 import { backend, sendToChannel } from "@/test/ipc";
-import { allReady, optionalMissing } from "@/test/fixtures";
+import { allReady, optionalMissing, settings } from "@/test/fixtures";
 
 afterEach(() => clearMocks());
-
-const settings = { allowSystemTools: true, lastYtdlpCheck: null };
 
 describe("ToolsSection", () => {
   it("shows every tool with version, path and origin", async () => {

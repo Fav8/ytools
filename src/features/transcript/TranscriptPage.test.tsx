@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { backend } from "@/test/ipc";
 import { TranscriptPage } from "./TranscriptPage";
+import { useWhisperJob } from "./useWhisperJob";
 import { infoAutoOnly, infoNoSubs, transcriptEn, transcriptIt, VIDEO_URL } from "@/test/fixtures";
 import itCatalog from "@/i18n/locales/it.json";
 import enCatalog from "@/i18n/locales/en.json";
@@ -21,10 +22,16 @@ async function submitUrl(user: ReturnType<typeof userEvent.setup>, url = VIDEO_U
 
 afterEach(() => clearMocks());
 
+/** The page as App renders it, with its own Whisper job. */
+function Page() {
+  const whisper = useWhisperJob();
+  return <TranscriptPage whisper={whisper} />;
+}
+
 describe("TranscriptPage", () => {
   it("disables the button until a link is typed", async () => {
     const user = userEvent.setup();
-    render(<TranscriptPage />);
+    render(<Page />);
     expect(screen.getByTestId("submit")).toBeDisabled();
     await user.type(screen.getByTestId("url-input"), "   ");
     expect(screen.getByTestId("submit")).toBeDisabled();
@@ -33,7 +40,7 @@ describe("TranscriptPage", () => {
   it("fetches info, picks the default track and shows the transcript", async () => {
     const user = userEvent.setup();
     const calls = backend(happyPath);
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user, `  ${VIDEO_URL}  `);
 
     expect(await screen.findByTestId("transcript-view")).toBeInTheDocument();
@@ -56,7 +63,7 @@ describe("TranscriptPage", () => {
       get_video_info: () => new Promise((r) => (release = () => r(infoAutoOnly))),
       get_youtube_transcript: () => transcriptIt,
     });
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user);
     expect(screen.getByTestId("loading")).toHaveTextContent("Leggo le informazioni del video");
     expect(screen.getByTestId("submit")).toBeDisabled();
@@ -68,7 +75,7 @@ describe("TranscriptPage", () => {
   it("reloads the transcript when another track is chosen", async () => {
     const user = userEvent.setup();
     const calls = backend(happyPath);
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user);
     await screen.findByTestId("transcript-view");
 
@@ -80,7 +87,7 @@ describe("TranscriptPage", () => {
   it("explains when a video has no subtitles", async () => {
     const user = userEvent.setup();
     const calls = backend({ get_video_info: () => infoNoSubs });
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user);
     expect(await screen.findByTestId("no-subtitles")).toBeInTheDocument();
     expect(screen.queryByTestId("track-select")).not.toBeInTheDocument();
@@ -94,7 +101,7 @@ describe("TranscriptPage", () => {
         throw { code: "bot_check", message: "yt-dlp failed", details: "ERROR: Sign in to confirm you’re not a bot" };
       },
     });
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user);
     const box = await screen.findByTestId("error-box");
     expect(box).toHaveAttribute("data-error-code", "bot_check");
@@ -113,7 +120,7 @@ describe("TranscriptPage", () => {
       },
       get_youtube_transcript: () => transcriptIt,
     });
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user);
     expect(await screen.findByTestId("error-box")).toBeInTheDocument();
     fail = false;
@@ -125,7 +132,7 @@ describe("TranscriptPage", () => {
   it("toggles timestamps and opens YouTube at the right second", async () => {
     const user = userEvent.setup();
     const calls = backend({ ...happyPath, "plugin:opener|open_url": () => null });
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user);
     await screen.findByTestId("transcript-view");
 
@@ -145,7 +152,7 @@ describe("TranscriptPage", () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText");
     const calls = backend({ ...happyPath, render_transcript: () => "rendered text" });
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user);
     await screen.findByTestId("transcript-view");
 
@@ -171,7 +178,7 @@ describe("TranscriptPage", () => {
       "plugin:dialog|save": () => `C:\\Users\\me\\Desktop\\out.${format}`,
       export_transcript: () => null,
     });
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user);
     await screen.findByTestId("transcript-view");
     await user.click(screen.getByTestId(`export-${format}`));
@@ -191,7 +198,7 @@ describe("TranscriptPage", () => {
   it("does nothing when the save dialog is cancelled", async () => {
     const user = userEvent.setup();
     const calls = backend({ ...happyPath, "plugin:dialog|save": () => null });
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user);
     await screen.findByTestId("transcript-view");
     await user.click(screen.getByTestId("export-md"));
@@ -209,7 +216,7 @@ describe("TranscriptPage", () => {
         throw { code: "io", message: "denied", details: "Access is denied" };
       },
     });
-    render(<TranscriptPage />);
+    render(<Page />);
     await submitUrl(user);
     await screen.findByTestId("transcript-view");
     await user.click(screen.getByTestId("export-txt"));

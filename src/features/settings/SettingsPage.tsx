@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/PageHeader";
 import { ToolsSection } from "./ToolsSection";
+import { WhisperSection } from "./WhisperSection";
 import { LANGUAGE_STORAGE_KEY, setUiLanguage, type SupportedLanguage } from "@/i18n";
 
 const LANGUAGE_LABELS: Record<SupportedLanguage, string> = {
@@ -34,6 +35,7 @@ export function SettingsPage() {
           ))}
         </select>
       </label>
+      <WhisperSection />
       <ToolsSection />
     </section>
   );

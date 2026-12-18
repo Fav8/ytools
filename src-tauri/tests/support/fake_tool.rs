@@ -12,6 +12,7 @@
 //!       "stderr": ["..."],                      // printed to stderr
 //!       "delay_ms": 0,                          // pause between output lines
 //!       "write_o": { "suffix": "it-orig.json3", "from": "path" },  // writes the file yt-dlp would write for `-o`
+//!       "touch_last": false,                    // create the file named by the last argument (ffmpeg output)
 //!       "hang": false,                          // sleep "forever" after the output (for cancellation tests)
 //!       "crash": false,                         // abort instead of exiting
 //!       "exit": 0 } ] }
@@ -63,6 +64,10 @@ fn main() {
         let suffix = path["suffix"].as_str().unwrap();
         let target = o.replace("%(ext)s", suffix);
         std::fs::copy(path["from"].as_str().unwrap(), target).unwrap();
+    }
+
+    if rule.get("touch_last").and_then(Value::as_bool).unwrap_or(false) {
+        std::fs::write(args.last().expect("no arguments"), b"RIFF fake wav").unwrap();
     }
 
     let mut out = std::io::stdout();

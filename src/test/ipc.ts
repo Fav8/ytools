@@ -1,6 +1,6 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import type { InvokeArgs } from "@tauri-apps/api/core";
-import { allReady } from "./fixtures";
+import { allReady, models, settings } from "./fixtures";
 
 export type Handler = (args: Record<string, unknown>) => unknown;
 export interface Call {
@@ -8,20 +8,32 @@ export interface Call {
   args: Record<string, unknown>;
 }
 
+/** Background commands every screen may issue; answered by default and not recorded. */
+const DEFAULTS: Record<string, Handler> = {
+  get_tool_statuses: () => allReady,
+  get_models: () => models,
+  get_settings: () => settings,
+};
+
 /**
- * Installs a fake backend and records every call. `get_tool_statuses` defaults to "all tools
- * ready" so the app goes straight to its main screen.
+ * Installs a fake backend and records every call to the commands given in `handlers`.
+ * The defaults above make the app reach its main screen with every tool ready.
  */
-export function backend(handlers: Record<string, Handler>): Call[] {
+export function backend(handlers: Record<string, Handler>, options: { events?: boolean } = {}): Call[] {
   const calls: Call[] = [];
-  const all: Record<string, Handler> = { get_tool_statuses: () => allReady, ...handlers };
   mockIPC((cmd: string, args?: InvokeArgs) => {
     const a = (args ?? {}) as Record<string, unknown>;
-    calls.push({ cmd, args: a });
-    const h = all[cmd];
+    const h = handlers[cmd] ?? DEFAULTS[cmd];
     if (!h) throw new Error(`unexpected command ${cmd}`);
+    if (handlers[cmd]) calls.push({ cmd, args: a });
     return h(a);
-  });
+  }, { shouldMockEvents: options.events ?? false });
+  if (options.events) {
+    // The mocked event plugin cannot remove listeners; the real one can.
+    const internals = (window as unknown as { __TAURI_EVENT_PLUGIN_INTERNALS__: Record<string, unknown> })
+      .__TAURI_EVENT_PLUGIN_INTERNALS__;
+    internals.unregisterListener ??= () => {};
+  }
   return calls;
 }
 

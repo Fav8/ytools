@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { allReady } from "../src/test/fixtures";
+import { allReady, models, settings } from "../src/test/fixtures";
 
 /** One reply from the fake backend. */
 export type Reply = {
@@ -24,7 +24,8 @@ export interface RecordedCall {
 /** Commands every page load needs; tests override them as needed. */
 const DEFAULTS: Scenario = {
   get_tool_statuses: { result: allReady },
-  get_settings: { result: { allowSystemTools: true, lastYtdlpCheck: null } },
+  get_settings: { result: settings },
+  get_models: { result: models },
 };
 
 /**

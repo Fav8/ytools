@@ -14,11 +14,12 @@ pub const FFMPEG_SERIES: &str = "8.1";
 #[derive(Debug, Clone)]
 pub struct Mirrors {
     pub github: String,
+    pub huggingface: String,
 }
 
 impl Default for Mirrors {
     fn default() -> Self {
-        Self { github: "https://github.com".into() }
+        Self { github: "https://github.com".into(), huggingface: "https://huggingface.co".into() }
     }
 }
 
@@ -164,7 +165,7 @@ mod tests {
 
     #[test]
     fn mirrors_are_honored() {
-        let m = Mirrors { github: "http://127.0.0.1:9999/".into() };
+        let m = Mirrors { github: "http://127.0.0.1:9999/".into(), ..Mirrors::default() };
         let s = source(Tool::YtDlp, Platform::WindowsX64, &m).unwrap();
         assert_eq!(s.url, "http://127.0.0.1:9999/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe");
         assert_eq!(

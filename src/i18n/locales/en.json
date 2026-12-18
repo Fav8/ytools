@@ -21,7 +21,7 @@
     "sourceManual": "Subtitles by the author",
     "sourceAuto": "YouTube automatic captions",
     "sourceWhisper": "Local Whisper ({{model}})",
-    "noSubtitles": "This video has no subtitles. Local transcription with Whisper is coming soon.",
+    "noSubtitles": "This video has no subtitles: you can transcribe it locally with Whisper.",
     "whisper": "Re-transcribe with Whisper",
     "showTimestamps": "Show timestamps",
     "copy": "Copy all",
@@ -55,6 +55,27 @@
       },
       "missing": "missing",
       "unavailable": "not available"
+    },
+    "whisper": {
+      "title": "Local transcription (Whisper)",
+      "hint": "The selected model is used when you transcribe with Whisper. Larger models are more accurate but slower.",
+      "installed": "downloaded",
+      "download": "Download",
+      "delete": "Delete",
+      "models": {
+        "base": {
+          "name": "Base",
+          "desc": "Fast, decent quality. About 1 minute per 10 minutes of audio."
+        },
+        "small": {
+          "name": "Small (recommended)",
+          "desc": "Good balance of speed and quality. About 3 minutes per 10 minutes of audio."
+        },
+        "large-v3-turbo": {
+          "name": "Large v3 Turbo",
+          "desc": "Best quality. Slow without a dedicated GPU."
+        }
+      }
     }
   },
   "common": {
@@ -79,7 +100,8 @@
     "internal": "An unexpected error occurred.",
     "unsupported": "This tool is not available for your system yet.",
     "download_failed": "The download failed. Please try again later.",
-    "checksum_mismatch": "The downloaded file does not match the official one and was discarded for safety."
+    "checksum_mismatch": "The downloaded file does not match the official one and was discarded for safety.",
+    "busy": "A transcription is already running: wait for it to finish or cancel it."
   },
   "setup": {
     "title": "First-time setup",
@@ -110,5 +132,34 @@
       "ffmpeg": "Converts audio and video",
       "whisper-cli": "Transcribes audio locally"
     }
+  },
+  "whisper": {
+    "transcribe": "Transcribe with Whisper",
+    "retranscribe": "Re-transcribe with Whisper",
+    "language": "Spoken language",
+    "auto": "Detect automatically",
+    "modelInfo": "Model: {{model}}",
+    "modelDownload": "the {{model}} model ({{size}}) will be downloaded the first time",
+    "stage": {
+      "downloadingModel": "Downloading the {{model}} model…",
+      "downloadingAudio": "Downloading the video’s audio…",
+      "converting": "Preparing the audio…",
+      "transcribing": "Transcribing…"
+    },
+    "eta": "about {{time}} left",
+    "etaUnknown": "estimating time left…",
+    "cancel": "Cancel",
+    "cancelled": "Transcription cancelled.",
+    "gpuFallback": "The GPU cannot be used: continuing on the processor (slower).",
+    "preview": "Live preview",
+    "notifyDone": "Transcription finished",
+    "notifyFailed": "Transcription failed",
+    "running": "Transcription running"
+  },
+  "close": {
+    "title": "Transcription running",
+    "confirm": "A transcription is still running. If you close ytools it will be lost. Quit anyway?",
+    "quit": "Quit",
+    "stay": "Stay"
   }
 }

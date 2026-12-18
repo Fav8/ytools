@@ -1,19 +1,39 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { ask } from "@tauri-apps/plugin-dialog";
 import { Sidebar, type Section } from "@/components/Sidebar";
 import { ErrorBox } from "@/components/ErrorBox";
 import { TranscriptPage } from "@/features/transcript/TranscriptPage";
 import { DownloadPage } from "@/features/download/DownloadPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { SetupScreen } from "@/features/setup/SetupScreen";
+import { useWhisperJob } from "@/features/transcript/useWhisperJob";
 import { api, toAppError, toolsToInstall, type AppError, type ToolStatus } from "@/lib/api";
 
-type Boot = { phase: "checking" } | { phase: "setup"; statuses: ToolStatus[] } | { phase: "ready" } | { phase: "error"; error: AppError };
+/** Removes a Tauri listener, ignoring failures (sync or async): the window may already be gone. */
+function safeUnlisten(fn: (() => void) | undefined) {
+  try {
+    const r = fn?.() as unknown;
+    if (r instanceof Promise) r.catch(() => {});
+  } catch {
+    // ignore
+  }
+}
+
+type Boot =
+  | { phase: "checking" }
+  | { phase: "setup"; statuses: ToolStatus[] }
+  | { phase: "ready" }
+  | { phase: "error"; error: AppError };
 
 export default function App() {
   const [boot, setBoot] = useState<Boot>({ phase: "checking" });
   const [section, setSection] = useState<Section>("transcript");
   const { t } = useTranslation();
+  // Owned here so a transcription keeps running while the user browses other sections.
+  const whisper = useWhisperJob();
+  const { runningRef } = whisper;
 
   useEffect(() => {
     let cancelled = false;
@@ -28,6 +48,40 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  // Closing the window during a transcription asks for confirmation.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    try {
+      getCurrentWindow()
+        .onCloseRequested(async (event) => {
+          if (!runningRef.current) return;
+          const quit = await ask(t("close.confirm"), {
+            title: t("close.title"),
+            kind: "warning",
+            okLabel: t("close.quit"),
+            cancelLabel: t("close.stay"),
+          });
+          if (!quit) event.preventDefault();
+        })
+        .then(
+          (fn) => {
+            // Unmounted before the listener was registered (e.g. React StrictMode): remove it now,
+            // otherwise the confirmation would be asked twice.
+            if (disposed) safeUnlisten(fn);
+            else unlisten = fn;
+          },
+          () => {},
+        );
+    } catch {
+      // Not running inside Tauri (browser tests).
+    }
+    return () => {
+      disposed = true;
+      safeUnlisten(unlisten);
+    };
+  }, [runningRef, t]);
 
   if (boot.phase === "checking") {
     return (
@@ -47,12 +101,22 @@ export default function App() {
     return <SetupScreen initial={boot.statuses} onDone={() => setBoot({ phase: "ready" })} />;
   }
 
+  const job = whisper.job;
+  const badges: Partial<Record<Section, string>> = job.running
+    ? { transcript: job.percent != null ? `${Math.floor(job.percent)}%` : "…" }
+    : {};
+
   return (
     <div className="flex h-full bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
-      <Sidebar current={section} onSelect={setSection} />
+      <Sidebar current={section} onSelect={setSection} badges={badges} />
       <main className="flex-1 overflow-y-auto p-8" aria-label={t(`nav.${section}`)}>
-        {section === "transcript" && <TranscriptPage />}
-        {section === "download" && <DownloadPage />}
+        {/* Pages stay mounted (hidden) so their state survives navigation. */}
+        <div hidden={section !== "transcript"}>
+          <TranscriptPage whisper={whisper} />
+        </div>
+        <div hidden={section !== "download"}>
+          <DownloadPage />
+        </div>
         {section === "settings" && <SettingsPage />}
       </main>
     </div>

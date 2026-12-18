@@ -37,7 +37,8 @@ test.describe("transcript from YouTube subtitles", () => {
     await page.getByTestId("export-md").click();
     await expect(page.getByTestId("notice")).toContainText("Salvato in C:\\Users\\me\\Desktop\\rivoluzione.md");
 
-    const cmds = (await recordedCalls(page)).map((c) => c.cmd).filter((c) => c !== "get_tool_statuses");
+    const background = ["get_tool_statuses", "get_models", "get_settings"];
+    const cmds = (await recordedCalls(page)).map((c) => c.cmd).filter((c) => !background.includes(c));
     expect(cmds).toEqual([
       "get_video_info",
       "get_youtube_transcript",

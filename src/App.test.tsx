@@ -1,17 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { clearMocks } from "@tauri-apps/api/mocks";
+import { clearMocks, mockWindows } from "@tauri-apps/api/mocks";
+import { emit } from "@tauri-apps/api/event";
 import App from "./App";
 import { LANGUAGE_STORAGE_KEY } from "@/i18n";
-import { backend } from "@/test/ipc";
-import { allReady, freshMachine, optionalMissing } from "@/test/fixtures";
+import { backend, sendToChannel } from "@/test/ipc";
+import { allReady, freshMachine, infoNoSubs, optionalMissing, transcriptWhisper, VIDEO_URL } from "@/test/fixtures";
 
 afterEach(() => clearMocks());
 
-/** Settings page loads tools and settings: give it something. */
-const settingsHandlers = {
-  get_settings: () => ({ allowSystemTools: true, lastYtdlpCheck: null }),
-};
+const settingsHandlers = {};
 
 describe("App boot", () => {
   it("shows a checking message, then the main screen when every tool is ready", async () => {
@@ -65,8 +63,9 @@ describe("App shell", () => {
     await screen.findByTestId("page-transcript");
 
     await user.click(screen.getByTestId("nav-download"));
-    expect(screen.getByTestId("page-download")).toBeInTheDocument();
-    expect(screen.queryByTestId("page-transcript")).not.toBeInTheDocument();
+    expect(screen.getByTestId("page-download")).toBeVisible();
+    // Kept mounted (so a running job survives) but hidden.
+    expect(screen.getByTestId("page-transcript")).not.toBeVisible();
 
     await user.click(screen.getByTestId("nav-settings"));
     expect(screen.getByTestId("page-settings")).toBeInTheDocument();
@@ -90,3 +89,73 @@ describe("App shell", () => {
 
 // Keep the fixture import used even if a test above changes.
 void allReady;
+
+describe("App with a running transcription", () => {
+  async function startHeldWhisper(user: ReturnType<typeof userEvent.setup>, extra: Record<string, (a: Record<string, unknown>) => unknown> = {}) {
+    let release!: () => void;
+    const calls = backend(
+      {
+        get_video_info: () => infoNoSubs,
+        transcribe_with_whisper: (args) =>
+          new Promise((resolve) => {
+            sendToChannel(args.onEvent, [
+              { event: "stage", stage: "transcribing" },
+              { event: "progress", stage: "transcribing", percent: 42 },
+            ]);
+            release = () => resolve(transcriptWhisper);
+          }),
+        ...extra,
+      },
+      { events: true },
+    );
+    render(<App />);
+    await user.type(await screen.findByTestId("url-input"), VIDEO_URL);
+    await user.click(screen.getByTestId("submit"));
+    await user.click(await screen.findByTestId("whisper"));
+    await screen.findByTestId("whisper-progress");
+    return { calls, release: () => release() };
+  }
+
+  it("keeps running while browsing other sections, with a progress badge", async () => {
+    const user = userEvent.setup();
+    const { release } = await startHeldWhisper(user);
+    expect(screen.getByTestId("badge-transcript")).toHaveTextContent("42%");
+
+    await user.click(screen.getByTestId("nav-download"));
+    expect(screen.getByTestId("badge-transcript")).toHaveTextContent("42%");
+
+    release();
+    await waitFor(() => expect(screen.queryByTestId("badge-transcript")).not.toBeInTheDocument());
+    await user.click(screen.getByTestId("nav-transcript"));
+    expect(screen.getByTestId("transcript-view")).toBeVisible();
+  });
+
+  it.each([
+    [false, "stays open"],
+    [true, "closes"],
+  ])("asks before closing; answer %s -> window %s", async (answer) => {
+    mockWindows("main");
+    const user = userEvent.setup();
+    // ask() with custom labels goes through the "message" command, which returns the clicked label.
+    const { calls } = await startHeldWhisper(user, {
+      "plugin:dialog|message": () => (answer ? "Esci" : "Resta"),
+      "plugin:window|destroy": () => null,
+    });
+    await emit("tauri://close-requested");
+
+    await waitFor(() => expect(calls.some((c) => c.cmd === "plugin:dialog|message")).toBe(true));
+    const ask = calls.find((c) => c.cmd === "plugin:dialog|message")!;
+    expect(JSON.stringify(ask.args)).toContain("Una trascrizione è ancora in corso");
+    await waitFor(() => expect(calls.some((c) => c.cmd === "plugin:window|destroy")).toBe(answer));
+  });
+
+  it("closes without asking when nothing is running", async () => {
+    mockWindows("main");
+    const calls = backend({ "plugin:dialog|message": () => "Esci", "plugin:window|destroy": () => null }, { events: true });
+    render(<App />);
+    await screen.findByTestId("page-transcript");
+    await emit("tauri://close-requested");
+    await waitFor(() => expect(calls.some((c) => c.cmd === "plugin:window|destroy")).toBe(true));
+    expect(calls.some((c) => c.cmd === "plugin:dialog|message")).toBe(false);
+  });
+});

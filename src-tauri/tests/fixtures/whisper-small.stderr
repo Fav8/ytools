@@ -1,0 +1,23 @@
+whisper_model_load: type          = 3 (small)
+system_info: n_threads = 8 / 12 | WHISPER : VITISAI = 0 | COREML = 0 | OPENVINO = 0 | CPU : NEON = 1 | ARM_FMA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | OPENMP = 1 | REPACK = 1 | 
+whisper_print_progress_callback: progress =   8%
+whisper_print_progress_callback: progress =  12%
+whisper_print_progress_callback: progress =  16%
+whisper_print_progress_callback: progress =  21%
+whisper_print_progress_callback: progress =  25%
+whisper_print_progress_callback: progress =  34%
+whisper_print_progress_callback: progress =  39%
+whisper_print_progress_callback: progress =  43%
+whisper_print_progress_callback: progress =  47%
+whisper_print_progress_callback: progress =  52%
+whisper_print_progress_callback: progress =  57%
+whisper_print_progress_callback: progress =  61%
+whisper_print_progress_callback: progress =  65%
+whisper_print_progress_callback: progress =  70%
+whisper_print_progress_callback: progress =  75%
+whisper_print_progress_callback: progress =  80%
+whisper_print_progress_callback: progress =  89%
+whisper_print_progress_callback: progress =  94%
+whisper_print_progress_callback: progress =  99%
+whisper_print_progress_callback: progress = 100%
+whisper_print_timings:    total time = 189335.16 ms

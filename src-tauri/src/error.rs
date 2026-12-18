@@ -23,6 +23,8 @@ pub enum ErrorCode {
     ChecksumMismatch,
     ToolFailed,
     Cancelled,
+    /// Another job of the same kind is running.
+    Busy,
     Io,
     Internal,
 }

@@ -1,5 +1,6 @@
 //! User settings and install records persisted as small JSON files.
 
+use crate::whisper::models::{DEFAULT_MODEL, ModelId};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -11,11 +12,13 @@ pub struct AppSettings {
     pub allow_system_tools: bool,
     /// Unix time of the last yt-dlp update check.
     pub last_ytdlp_check: Option<u64>,
+    /// Model used for local transcription.
+    pub whisper_model: ModelId,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
-        Self { allow_system_tools: true, last_ytdlp_check: None }
+        Self { allow_system_tools: true, last_ytdlp_check: None, whisper_model: DEFAULT_MODEL }
     }
 }
 
@@ -58,7 +61,7 @@ mod tests {
         let path = dir.path().join("nested").join("settings.json");
         assert_eq!(load::<AppSettings>(&path), AppSettings::default());
 
-        let s = AppSettings { allow_system_tools: false, last_ytdlp_check: Some(42) };
+        let s = AppSettings { allow_system_tools: false, last_ytdlp_check: Some(42), whisper_model: ModelId::Base };
         save(&path, &s).unwrap();
         assert_eq!(load::<AppSettings>(&path), s);
     }
@@ -71,6 +74,6 @@ mod tests {
         assert_eq!(load::<AppSettings>(&path), AppSettings::default());
         // Unknown and missing fields are tolerated (forward/backward compatibility).
         std::fs::write(&path, r#"{"allowSystemTools": false, "futureField": 1}"#).unwrap();
-        assert_eq!(load::<AppSettings>(&path), AppSettings { allow_system_tools: false, last_ytdlp_check: None });
+        assert_eq!(load::<AppSettings>(&path), AppSettings { allow_system_tools: false, ..AppSettings::default() });
     }
 }

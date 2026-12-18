@@ -9,6 +9,8 @@ use crate::setup::platform::Platform;
 use crate::setup::settings::{self, AppSettings};
 use crate::tools::{self, Tool};
 use crate::transcript::{Transcript, TranscriptSource};
+use crate::whisper::models::ModelId;
+use crate::whisper::pipeline::ModelSource;
 use crate::ytdlp::{self, YtDlp, info::SubtitleTrack, info::VideoInfo};
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -27,6 +29,12 @@ pub struct Services {
     pub mirrors: Mirrors,
     pub platform: Platform,
     pub downloader: Downloader,
+    /// Where Whisper models are stored.
+    pub models_dir: PathBuf,
+    /// Replaces the Hugging Face model downloads (tests only).
+    pub model_overrides: Option<HashMap<ModelId, ModelSource>>,
+    /// Cancellation handle of the running Whisper job (at most one).
+    pub(crate) whisper_job: Arc<Mutex<Option<CancellationToken>>>,
     /// Replaces the built-in download sources (tests only).
     pub source_overrides: Option<HashMap<Tool, Source>>,
     /// Replaces the system PATH used to find system tools (tests only).
@@ -40,7 +48,11 @@ pub struct Services {
 impl Services {
     pub fn new(install_dir: PathBuf, settings_path: Option<PathBuf>) -> Self {
         let settings = settings_path.as_deref().map(settings::load).unwrap_or_default();
+        let models_dir = install_dir.parent().map(|p| p.join("models")).unwrap_or_else(|| PathBuf::from("models"));
         Self {
+            models_dir,
+            model_overrides: None,
+            whisper_job: Arc::default(),
             install_dir,
             extra_dirs: tools::search_dirs(None),
             tool_env: Vec::new(),
@@ -104,14 +116,15 @@ impl Services {
         }
     }
 
-    fn locate(&self, tool: Tool) -> Option<PathBuf> {
+    pub(crate) fn locate_tool(&self, tool: Tool) -> Option<PathBuf> {
         tools::locate_internal(tool, &self.bin_dirs()).map(|l| l.path).or_else(|| self.system_tool(tool))
     }
 
-    fn ytdlp(&self) -> AppResult<YtDlp> {
-        let exe = self.locate(Tool::YtDlp).ok_or_else(|| AppError::new(ErrorCode::ToolMissing, "yt-dlp not found"))?;
-        let deno = self.locate(Tool::Deno);
-        let ffmpeg_dir = self.locate(Tool::Ffmpeg).and_then(|p| p.parent().map(PathBuf::from));
+    pub(crate) fn ytdlp(&self) -> AppResult<YtDlp> {
+        let exe =
+            self.locate_tool(Tool::YtDlp).ok_or_else(|| AppError::new(ErrorCode::ToolMissing, "yt-dlp not found"))?;
+        let deno = self.locate_tool(Tool::Deno);
+        let ffmpeg_dir = self.locate_tool(Tool::Ffmpeg).and_then(|p| p.parent().map(PathBuf::from));
         Ok(YtDlp { exe, deno, ffmpeg_dir, env: self.tool_env.clone() })
     }
 

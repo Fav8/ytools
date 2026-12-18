@@ -21,6 +21,7 @@ export type ErrorCode =
   | "checksum_mismatch"
   | "tool_failed"
   | "cancelled"
+  | "busy"
   | "io"
   | "internal";
 
@@ -105,9 +106,40 @@ export type SetupEvent =
   | { event: "done"; tool: Tool; version: string | null }
   | { event: "failed"; tool: Tool; error: AppError };
 
+export type ModelId = "base" | "small" | "large-v3-turbo";
+export const MODELS: ModelId[] = ["base", "small", "large-v3-turbo"];
+
 export interface AppSettings {
   allowSystemTools: boolean;
   lastYtdlpCheck: number | null;
+  whisperModel: ModelId;
+}
+
+export interface ModelStatus {
+  id: ModelId;
+  sizeBytes: number;
+  installed: boolean;
+}
+
+export type WhisperStage = "downloadingModel" | "downloadingAudio" | "converting" | "transcribing";
+
+export type WhisperEvent =
+  | { event: "stage"; stage: WhisperStage }
+  | { event: "progress"; stage: WhisperStage; percent: number }
+  | { event: "segment"; segment: Segment }
+  | { event: "language"; language: string }
+  | { event: "gpuFallback" };
+
+export interface WhisperRequest {
+  url: string;
+  model: ModelId | null;
+  /** null = auto-detect */
+  language: string | null;
+}
+
+export interface ModelProgress {
+  downloaded: number;
+  total: number | null;
 }
 
 export interface YtDlpUpdate {
@@ -125,8 +157,8 @@ export function requiredReady(statuses: ToolStatus[]): boolean {
   return statuses.filter((s) => s.required).every((s) => s.state === "ready");
 }
 
-function channel(onEvent: (e: SetupEvent) => void): Channel<SetupEvent> {
-  const ch = new Channel<SetupEvent>();
+function channel<T>(onEvent: (e: T) => void): Channel<T> {
+  const ch = new Channel<T>();
   ch.onmessage = onEvent;
   return ch;
 }
@@ -166,6 +198,15 @@ export const api = {
     call<YtDlpUpdate>("update_ytdlp", { onEvent: channel(onEvent) }),
   getSettings: () => call<AppSettings>("get_settings"),
   setAllowSystemTools: (allow: boolean) => call<AppSettings>("set_allow_system_tools", { allow }),
+
+  transcribeWithWhisper: (request: WhisperRequest, onEvent: (e: WhisperEvent) => void) =>
+    call<Transcript>("transcribe_with_whisper", { request, onEvent: channel(onEvent) }),
+  cancelWhisper: () => call<boolean>("cancel_whisper"),
+  getModels: () => call<ModelStatus[]>("get_models"),
+  downloadModel: (model: ModelId, onProgress: (p: ModelProgress) => void) =>
+    call<ModelStatus[]>("download_model", { model, onProgress: channel(onProgress) }),
+  deleteModel: (model: ModelId) => call<ModelStatus[]>("delete_model", { model }),
+  setWhisperModel: (model: ModelId) => call<AppSettings>("set_whisper_model", { model }),
 
   openUrl: (url: string) => openUrl(url),
   /** Returns the chosen path, or null if the user cancelled. */

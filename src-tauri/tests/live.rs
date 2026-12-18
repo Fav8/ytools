@@ -95,3 +95,39 @@ async fn live_setup_installs_real_tools() {
         }
     }
 }
+
+/// Real Whisper pipeline on the ytools install of this machine (`%LOCALAPPDATA%\it.ytools.app`):
+/// real yt-dlp, ffmpeg and whisper-cli, model `base` (downloaded if missing).
+#[tokio::test]
+#[ignore = "live: needs the real tools installed and ~1-2 minutes of CPU"]
+async fn live_whisper_transcription() {
+    use std::sync::Mutex;
+    use ytools_lib::transcript::TranscriptSource;
+    use ytools_lib::whisper::models::ModelId;
+    use ytools_lib::whisper::pipeline::{Stage, WhisperEvent, WhisperRequest};
+
+    let data = std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap()).join("it.ytools.app");
+    let services = Services::new(data.join("bin"), None);
+    let events = Mutex::new(Vec::new());
+    let sink = |e: WhisperEvent| events.lock().unwrap().push(e);
+    let started = std::time::Instant::now();
+    let req = WhisperRequest { url: IT_AUTO.into(), model: Some(ModelId::Base), language: None };
+    let t = skip_if_blocked!(services.transcribe_with_whisper(&req, &sink).await);
+    eprintln!("whisper pipeline took {:?}", started.elapsed());
+
+    let events = events.into_inner().unwrap();
+    let stages: Vec<Stage> =
+        events.iter().filter_map(|e| if let WhisperEvent::Stage { stage } = e { Some(*stage) } else { None }).collect();
+    eprintln!("stages: {stages:?}");
+    assert!(stages.ends_with(&[Stage::DownloadingAudio, Stage::Converting, Stage::Transcribing]));
+    assert_eq!(t.source, TranscriptSource::Whisper { model: "base".into() });
+    assert_eq!(t.language.as_deref(), Some("it"), "auto-detected language");
+    let streamed = events.iter().filter(|e| matches!(e, WhisperEvent::Segment { .. })).count();
+    assert!(streamed >= t.segments.len(), "segments are streamed live");
+    let text = t.paragraphs.iter().map(|p| p.text.to_lowercase()).collect::<Vec<_>>().join(" ");
+    for keyword in ["rivoluzione", "francese", "luigi"] {
+        assert!(text.contains(keyword), "missing keyword {keyword}");
+    }
+    assert!(t.segments.last().unwrap().end_ms > 500_000);
+    eprintln!("{} segments, {} paragraphs; first: {}", t.segments.len(), t.paragraphs.len(), t.paragraphs[0].text);
+}

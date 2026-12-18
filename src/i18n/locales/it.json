@@ -21,7 +21,7 @@
     "sourceManual": "Sottotitoli dell’autore",
     "sourceAuto": "Sottotitoli automatici di YouTube",
     "sourceWhisper": "Whisper in locale ({{model}})",
-    "noSubtitles": "Questo video non ha sottotitoli. La trascrizione in locale con Whisper arriverà a breve.",
+    "noSubtitles": "Questo video non ha sottotitoli: puoi trascriverlo in locale con Whisper.",
     "whisper": "Ritrascrivi con Whisper",
     "showTimestamps": "Mostra timestamp",
     "copy": "Copia tutto",
@@ -55,6 +55,27 @@
       },
       "missing": "mancante",
       "unavailable": "non disponibile"
+    },
+    "whisper": {
+      "title": "Trascrizione locale (Whisper)",
+      "hint": "Il modello scelto viene usato quando trascrivi con Whisper. I modelli più grandi sono più precisi ma più lenti.",
+      "installed": "scaricato",
+      "download": "Scarica",
+      "delete": "Elimina",
+      "models": {
+        "base": {
+          "name": "Base",
+          "desc": "Veloce, qualità discreta. Circa 1 minuto ogni 10 minuti di audio."
+        },
+        "small": {
+          "name": "Small (consigliato)",
+          "desc": "Buon equilibrio tra velocità e qualità. Circa 3 minuti ogni 10 minuti di audio."
+        },
+        "large-v3-turbo": {
+          "name": "Large v3 Turbo",
+          "desc": "La qualità migliore. Lento senza una GPU dedicata."
+        }
+      }
     }
   },
   "common": {
@@ -79,7 +100,8 @@
     "internal": "Si è verificato un errore inatteso.",
     "unsupported": "Questo strumento non è ancora disponibile per il tuo sistema.",
     "download_failed": "Il download non è riuscito. Riprova più tardi.",
-    "checksum_mismatch": "Il file scaricato non corrisponde a quello ufficiale ed è stato scartato per sicurezza."
+    "checksum_mismatch": "Il file scaricato non corrisponde a quello ufficiale ed è stato scartato per sicurezza.",
+    "busy": "C’è già una trascrizione in corso: attendi che finisca o annullala."
   },
   "setup": {
     "title": "Configurazione iniziale",
@@ -110,5 +132,34 @@
       "ffmpeg": "Converte audio e video",
       "whisper-cli": "Trascrive l’audio in locale"
     }
+  },
+  "whisper": {
+    "transcribe": "Trascrivi con Whisper",
+    "retranscribe": "Ritrascrivi con Whisper",
+    "language": "Lingua del parlato",
+    "auto": "Rilevamento automatico",
+    "modelInfo": "Modello: {{model}}",
+    "modelDownload": "il modello {{model}} ({{size}}) verrà scaricato la prima volta",
+    "stage": {
+      "downloadingModel": "Scarico il modello {{model}}…",
+      "downloadingAudio": "Scarico l’audio del video…",
+      "converting": "Preparo l’audio…",
+      "transcribing": "Trascrivo…"
+    },
+    "eta": "circa {{time}} rimanenti",
+    "etaUnknown": "stimo il tempo rimanente…",
+    "cancel": "Annulla",
+    "cancelled": "Trascrizione annullata.",
+    "gpuFallback": "La GPU non è utilizzabile: continuo con il processore (più lento).",
+    "preview": "Anteprima in tempo reale",
+    "notifyDone": "Trascrizione completata",
+    "notifyFailed": "Trascrizione non riuscita",
+    "running": "Trascrizione in corso"
+  },
+  "close": {
+    "title": "Trascrizione in corso",
+    "confirm": "Una trascrizione è ancora in corso. Se chiudi ytools andrà persa. Vuoi uscire comunque?",
+    "quit": "Esci",
+    "stay": "Resta"
   }
 }

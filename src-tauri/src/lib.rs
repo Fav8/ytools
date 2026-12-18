@@ -5,6 +5,7 @@ pub mod service;
 pub mod setup;
 pub mod tools;
 pub mod transcript;
+pub mod whisper;
 pub mod ytdlp;
 
 use service::Services;
@@ -15,6 +16,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let data_dir = app.path().app_local_data_dir()?;
             let config_dir = app.path().app_config_dir()?;
@@ -43,6 +45,12 @@ pub fn run() {
             commands::update_ytdlp,
             commands::get_settings,
             commands::set_allow_system_tools,
+            commands::transcribe_with_whisper,
+            commands::cancel_whisper,
+            commands::get_models,
+            commands::download_model,
+            commands::delete_model,
+            commands::set_whisper_model,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
