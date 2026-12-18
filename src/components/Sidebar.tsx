@@ -38,7 +38,7 @@ export function Sidebar({ current, onSelect, badges = {} }: SidebarProps) {
             {badges[section] && (
               <span
                 data-testid={`badge-${section}`}
-                title={t("whisper.running")}
+                title={section === "download" ? t("download.running") : t("whisper.running")}
                 className="ml-2 rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-medium text-white"
               >
                 {badges[section]}

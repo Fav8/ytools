@@ -1,5 +1,7 @@
 pub mod commands;
+pub mod download;
 pub mod error;
+pub mod job;
 pub mod process;
 pub mod service;
 pub mod setup;
@@ -20,7 +22,8 @@ pub fn run() {
         .setup(|app| {
             let data_dir = app.path().app_local_data_dir()?;
             let config_dir = app.path().app_config_dir()?;
-            let services = Services::new(data_dir.join("bin"), Some(config_dir.join("settings.json")));
+            let mut services = Services::new(data_dir.join("bin"), Some(config_dir.join("settings.json")));
+            services.default_download_dir = app.path().download_dir().ok();
 
             // Keep yt-dlp fresh: YouTube changes often and old versions stop working.
             let background = services.clone();
@@ -51,6 +54,10 @@ pub fn run() {
             commands::download_model,
             commands::delete_model,
             commands::set_whisper_model,
+            commands::start_download,
+            commands::cancel_download,
+            commands::get_download_dir,
+            commands::set_download_dir,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

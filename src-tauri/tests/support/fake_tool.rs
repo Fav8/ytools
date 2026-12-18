@@ -12,6 +12,9 @@
 //!       "stderr": ["..."],                      // printed to stderr
 //!       "delay_ms": 0,                          // pause between output lines
 //!       "write_o": { "suffix": "it-orig.json3", "from": "path" },  // writes the file yt-dlp would write for `-o`
+//!       "write_home": { "name": "x.mp4", "from": "path" },  // writes a finished download in the `-P home:` folder
+//!       "write_temp": "x.part",                 // writes a partial file in the `-P temp:` folder
+//!       "child_heartbeat": "path",              // starts a child process that keeps appending to this file
 //!       "touch_last": false,                    // create the file named by the last argument (ffmpeg output)
 //!       "hang": false,                          // sleep "forever" after the output (for cancellation tests)
 //!       "crash": false,                         // abort instead of exiting
@@ -24,6 +27,11 @@ use std::time::Duration;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [flag, path] = args.as_slice()
+        && flag == "--heartbeat"
+    {
+        heartbeat(path);
+    }
     let scenario_path = std::env::var("FAKE_TOOL_SCENARIO").expect("FAKE_TOOL_SCENARIO not set");
     let scenario: Value = serde_json::from_str(&std::fs::read_to_string(&scenario_path).unwrap()).unwrap();
 
@@ -66,6 +74,23 @@ fn main() {
         std::fs::copy(path["from"].as_str().unwrap(), target).unwrap();
     }
 
+    let dir_arg = |prefix: &str| {
+        std::path::PathBuf::from(args.iter().find_map(|a| a.strip_prefix(prefix)).expect("missing -P argument"))
+    };
+    if let Some(home) = rule.get("write_home") {
+        let target = dir_arg("home:").join(home["name"].as_str().unwrap());
+        std::fs::copy(home["from"].as_str().unwrap(), target).unwrap();
+    }
+    if let Some(name) = rule.get("write_temp").and_then(Value::as_str) {
+        std::fs::write(dir_arg("temp:").join(name), b"partial").unwrap();
+    }
+    if let Some(path) = rule.get("child_heartbeat").and_then(Value::as_str) {
+        // Like the real yt-dlp.exe, whose launcher runs the program in a second process.
+        #[allow(clippy::zombie_processes)] // outliving this process is the point
+        let _child =
+            std::process::Command::new(std::env::current_exe().unwrap()).args(["--heartbeat", path]).spawn().unwrap();
+    }
+
     if rule.get("touch_last").and_then(Value::as_bool).unwrap_or(false) {
         std::fs::write(args.last().expect("no arguments"), b"RIFF fake wav").unwrap();
     }
@@ -93,4 +118,15 @@ fn main() {
         std::process::abort();
     }
     std::process::exit(rule.get("exit").and_then(Value::as_i64).unwrap_or(0) as i32);
+}
+
+/// Appends to `path` for 20 seconds, so a test can tell whether this process is still alive.
+fn heartbeat(path: &str) -> ! {
+    for _ in 0..400 {
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+        f.write_all(b".").unwrap();
+        drop(f);
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    std::process::exit(0);
 }

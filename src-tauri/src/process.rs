@@ -1,8 +1,10 @@
 //! Running external tools: no console window, UTF-8 output, line streaming and cancellation.
 
+use crate::job::ProcessTree;
 use std::ffi::OsString;
 use std::path::Path;
 use std::process::Stdio;
+use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::process::Command;
 use tokio::sync::mpsc;
@@ -60,7 +62,8 @@ pub fn command(program: &Path, env: &[(OsString, OsString)]) -> Command {
 }
 
 /// Runs the command to completion, forwarding every output line (split on `\n` and `\r`) to
-/// `on_line` as soon as it is produced. Cancelling the token kills the process.
+/// `on_line` as soon as it is produced. Cancelling the token kills the process and every
+/// process it started.
 pub async fn run_streaming(
     mut cmd: Command,
     cancel: &CancellationToken,
@@ -68,6 +71,9 @@ pub async fn run_streaming(
 ) -> Result<Finished, ProcessError> {
     let program = format!("{:?}", cmd.as_std().get_program());
     let mut child = cmd.spawn().map_err(|source| ProcessError::Spawn { program, source })?;
+    // Also kills the whole tree if this future is dropped. A process that already exited cannot
+    // be attached, and needs no killing.
+    let tree = ProcessTree::attach(&child).ok();
 
     let (tx, mut rx) = mpsc::unbounded_channel::<StreamLine>();
     let out_task = tokio::spawn(pump(child.stdout.take(), tx.clone(), StreamLine::Stdout));
@@ -93,7 +99,17 @@ pub async fn run_streaming(
         tokio::select! {
             biased;
             _ = cancel.cancelled() => {
+                if let Some(tree) = &tree {
+                    tree.kill();
+                }
                 let _ = child.kill().await;
+                // The pipes close when the last process of the tree is gone: only then its files
+                // can be deleted.
+                let _ = tokio::time::timeout(Duration::from_secs(3), async {
+                    let _ = out_task.await;
+                    let _ = err_task.await;
+                })
+                .await;
                 return Err(ProcessError::Cancelled);
             }
             Some(line) = rx.recv() => record(line, &mut on_line),

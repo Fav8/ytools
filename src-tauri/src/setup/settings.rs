@@ -3,7 +3,7 @@
 use crate::whisper::models::{DEFAULT_MODEL, ModelId};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -14,11 +14,13 @@ pub struct AppSettings {
     pub last_ytdlp_check: Option<u64>,
     /// Model used for local transcription.
     pub whisper_model: ModelId,
+    /// Where downloads are saved (`None` = the system Downloads folder).
+    pub download_dir: Option<PathBuf>,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
-        Self { allow_system_tools: true, last_ytdlp_check: None, whisper_model: DEFAULT_MODEL }
+        Self { allow_system_tools: true, last_ytdlp_check: None, whisper_model: DEFAULT_MODEL, download_dir: None }
     }
 }
 
@@ -61,7 +63,12 @@ mod tests {
         let path = dir.path().join("nested").join("settings.json");
         assert_eq!(load::<AppSettings>(&path), AppSettings::default());
 
-        let s = AppSettings { allow_system_tools: false, last_ytdlp_check: Some(42), whisper_model: ModelId::Base };
+        let s = AppSettings {
+            allow_system_tools: false,
+            last_ytdlp_check: Some(42),
+            whisper_model: ModelId::Base,
+            download_dir: Some(PathBuf::from("D:/Video")),
+        };
         save(&path, &s).unwrap();
         assert_eq!(load::<AppSettings>(&path), s);
     }

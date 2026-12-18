@@ -1,7 +1,9 @@
 import type { VideoInfo } from "@/lib/api";
 import { formatTimestamp } from "@/lib/api";
 
-export function VideoCard({ info }: { info: VideoInfo }) {
+type VideoCardInfo = Pick<VideoInfo, "title" | "channel" | "durationSecs" | "thumbnail">;
+
+export function VideoCard({ info }: { info: VideoCardInfo }) {
   return (
     <div
       data-testid="video-card"

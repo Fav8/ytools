@@ -1,6 +1,6 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import type { InvokeArgs } from "@tauri-apps/api/core";
-import { allReady, models, settings } from "./fixtures";
+import { allReady, DOWNLOAD_DIR, models, settings } from "./fixtures";
 
 export type Handler = (args: Record<string, unknown>) => unknown;
 export interface Call {
@@ -13,6 +13,7 @@ const DEFAULTS: Record<string, Handler> = {
   get_tool_statuses: () => allReady,
   get_models: () => models,
   get_settings: () => settings,
+  get_download_dir: () => DOWNLOAD_DIR,
 };
 
 /**

@@ -35,6 +35,10 @@ pub struct Services {
     pub model_overrides: Option<HashMap<ModelId, ModelSource>>,
     /// Cancellation handle of the running Whisper job (at most one).
     pub(crate) whisper_job: Arc<Mutex<Option<CancellationToken>>>,
+    /// Cancellation handle of the running download (at most one).
+    pub(crate) download_job: Arc<Mutex<Option<CancellationToken>>>,
+    /// The system Downloads folder, used until the user chooses another one.
+    pub default_download_dir: Option<PathBuf>,
     /// Replaces the built-in download sources (tests only).
     pub source_overrides: Option<HashMap<Tool, Source>>,
     /// Replaces the system PATH used to find system tools (tests only).
@@ -53,6 +57,8 @@ impl Services {
             models_dir,
             model_overrides: None,
             whisper_job: Arc::default(),
+            download_job: Arc::default(),
+            default_download_dir: None,
             install_dir,
             extra_dirs: tools::search_dirs(None),
             tool_env: Vec::new(),

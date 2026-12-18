@@ -5,7 +5,7 @@ import { emit } from "@tauri-apps/api/event";
 import App from "./App";
 import { LANGUAGE_STORAGE_KEY } from "@/i18n";
 import { backend, sendToChannel } from "@/test/ipc";
-import { allReady, freshMachine, infoNoSubs, optionalMissing, transcriptWhisper, VIDEO_URL } from "@/test/fixtures";
+import { allReady, downloadedVideo, freshMachine, infoNoSubs, optionalMissing, transcriptWhisper, VIDEO_URL } from "@/test/fixtures";
 
 afterEach(() => clearMocks());
 
@@ -157,5 +157,22 @@ describe("App with a running transcription", () => {
     await emit("tauri://close-requested");
     await waitFor(() => expect(calls.some((c) => c.cmd === "plugin:window|destroy")).toBe(true));
     expect(calls.some((c) => c.cmd === "plugin:dialog|message")).toBe(false);
+  });
+
+  it("mentions a running download too", async () => {
+    mockWindows("main");
+    const user = userEvent.setup();
+    const { calls } = await startHeldWhisper(user, {
+      start_download: () => new Promise((resolve) => setTimeout(() => resolve(downloadedVideo), 3000)),
+      "plugin:dialog|message": () => "Resta",
+    });
+    await user.click(screen.getByTestId("nav-download"));
+    await user.type(screen.getByTestId("download-url"), VIDEO_URL);
+    await user.click(screen.getByTestId("download-submit"));
+    expect(screen.getByTestId("badge-download")).toHaveTextContent("…");
+    await emit("tauri://close-requested");
+    await waitFor(() => expect(calls.some((c) => c.cmd === "plugin:dialog|message")).toBe(true));
+    const ask = calls.find((c) => c.cmd === "plugin:dialog|message")!;
+    expect(JSON.stringify(ask.args)).toContain("Una trascrizione e un download sono ancora in corso");
   });
 });

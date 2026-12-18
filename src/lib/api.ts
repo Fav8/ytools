@@ -2,8 +2,8 @@
  * Typed wrappers over the Tauri commands. Types mirror the Rust structs (camelCase via serde).
  */
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { save } from "@tauri-apps/plugin-dialog";
+import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
+import { open, save } from "@tauri-apps/plugin-dialog";
 
 export type ErrorCode =
   | "invalid_url"
@@ -113,6 +113,8 @@ export interface AppSettings {
   allowSystemTools: boolean;
   lastYtdlpCheck: number | null;
   whisperModel: ModelId;
+  /** null = the system Downloads folder */
+  downloadDir: string | null;
 }
 
 export interface ModelStatus {
@@ -140,6 +142,30 @@ export interface WhisperRequest {
 export interface ModelProgress {
   downloaded: number;
   total: number | null;
+}
+
+export type DownloadKind = "video" | "audio";
+
+export interface DownloadRequest {
+  url: string;
+  kind: DownloadKind;
+  folder: string;
+}
+
+export type DownloadEvent =
+  | {
+      event: "info";
+      title: string;
+      channel: string | null;
+      durationSecs: number | null;
+      thumbnail: string | null;
+    }
+  | { event: "progress"; percent: number; speed: number | null }
+  | { event: "processing" };
+
+export interface DownloadedFile {
+  path: string;
+  sizeBytes: number;
 }
 
 export interface YtDlpUpdate {
@@ -207,6 +233,16 @@ export const api = {
     call<ModelStatus[]>("download_model", { model, onProgress: channel(onProgress) }),
   deleteModel: (model: ModelId) => call<ModelStatus[]>("delete_model", { model }),
   setWhisperModel: (model: ModelId) => call<AppSettings>("set_whisper_model", { model }),
+
+  startDownload: (request: DownloadRequest, onEvent: (e: DownloadEvent) => void) =>
+    call<DownloadedFile>("start_download", { request, onEvent: channel(onEvent) }),
+  cancelDownload: () => call<boolean>("cancel_download"),
+  getDownloadDir: () => call<string | null>("get_download_dir"),
+  setDownloadDir: (path: string) => call<AppSettings>("set_download_dir", { path }),
+  /** Returns the chosen folder, or null if the user cancelled. */
+  folderDialog: (defaultPath: string | null) => open({ directory: true, defaultPath: defaultPath ?? undefined }),
+  /** Opens the file manager with the file selected. */
+  revealFile: (path: string) => revealItemInDir(path),
 
   openUrl: (url: string) => openUrl(url),
   /** Returns the chosen path, or null if the user cancelled. */

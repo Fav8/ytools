@@ -33,7 +33,29 @@
   },
   "download": {
     "title": "Download",
-    "subtitle": "Scarica un video YouTube in MP4 oppure solo l'audio in MP3."
+    "subtitle": "Scarica un video YouTube in MP4 oppure solo l'audio in MP3.",
+    "urlLabel": "Link del video YouTube",
+    "kind": "Formato",
+    "video": "Video (MP4)",
+    "videoHint": "La migliore qualità disponibile",
+    "audio": "Solo audio (MP3)",
+    "audioHint": "Per musica e podcast",
+    "folder": "Cartella",
+    "change": "Cambia…",
+    "noFolder": "Scegli una cartella",
+    "submit": "Scarica",
+    "preparing": "Leggo le informazioni del video…",
+    "downloading": "Scarico…",
+    "processingVideo": "Unisco video e audio…",
+    "processingAudio": "Converto in MP3…",
+    "speed": "{{speed}}/s",
+    "cancel": "Annulla",
+    "cancelled": "Download annullato.",
+    "done": "Download completato",
+    "reveal": "Mostra nella cartella",
+    "notifyDone": "Download completato",
+    "notifyFailed": "Download non riuscito",
+    "running": "Download in corso"
   },
   "settings": {
     "title": "Impostazioni",
@@ -93,15 +115,15 @@
     "unavailable": "Il video non è disponibile: rimosso, non ancora pubblicato o in diretta.",
     "network": "Problema di connessione. Controlla la rete e riprova.",
     "no_subtitles": "Non è stato possibile scaricare i sottotitoli scelti.",
-    "tool_missing": "Manca uno strumento necessario (yt-dlp). La configurazione automatica arriverà a breve.",
-    "tool_failed": "yt-dlp ha restituito un errore inatteso.",
+    "tool_missing": "Manca uno strumento necessario. Installalo da Impostazioni → Strumenti.",
+    "tool_failed": "Uno degli strumenti usati da ytools ha restituito un errore inatteso.",
     "cancelled": "Operazione annullata.",
     "io": "Errore nel leggere o scrivere un file.",
     "internal": "Si è verificato un errore inatteso.",
     "unsupported": "Questo strumento non è ancora disponibile per il tuo sistema.",
     "download_failed": "Il download non è riuscito. Riprova più tardi.",
     "checksum_mismatch": "Il file scaricato non corrisponde a quello ufficiale ed è stato scartato per sicurezza.",
-    "busy": "C’è già una trascrizione in corso: attendi che finisca o annullala."
+    "busy": "C’è già un’operazione di questo tipo in corso: attendi che finisca o annullala."
   },
   "setup": {
     "title": "Configurazione iniziale",
@@ -157,9 +179,11 @@
     "running": "Trascrizione in corso"
   },
   "close": {
-    "title": "Trascrizione in corso",
+    "title": "Operazione in corso",
     "confirm": "Una trascrizione è ancora in corso. Se chiudi ytools andrà persa. Vuoi uscire comunque?",
     "quit": "Esci",
-    "stay": "Resta"
+    "stay": "Resta",
+    "confirmDownload": "Un download è ancora in corso. Se chiudi ytools verrà interrotto. Vuoi uscire comunque?",
+    "confirmBoth": "Una trascrizione e un download sono ancora in corso. Se chiudi ytools andranno persi. Vuoi uscire comunque?"
   }
 }

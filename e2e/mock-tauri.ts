@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { allReady, models, settings } from "../src/test/fixtures";
+import { allReady, DOWNLOAD_DIR, models, settings } from "../src/test/fixtures";
 
 /** One reply from the fake backend. */
 export type Reply = {
@@ -26,6 +26,7 @@ const DEFAULTS: Scenario = {
   get_tool_statuses: { result: allReady },
   get_settings: { result: settings },
   get_models: { result: models },
+  get_download_dir: { result: DOWNLOAD_DIR },
 };
 
 /**

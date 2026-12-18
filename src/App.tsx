@@ -9,6 +9,7 @@ import { DownloadPage } from "@/features/download/DownloadPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { SetupScreen } from "@/features/setup/SetupScreen";
 import { useWhisperJob } from "@/features/transcript/useWhisperJob";
+import { useDownloadJob } from "@/features/download/useDownloadJob";
 import { api, toAppError, toolsToInstall, type AppError, type ToolStatus } from "@/lib/api";
 
 /** Removes a Tauri listener, ignoring failures (sync or async): the window may already be gone. */
@@ -31,9 +32,11 @@ export default function App() {
   const [boot, setBoot] = useState<Boot>({ phase: "checking" });
   const [section, setSection] = useState<Section>("transcript");
   const { t } = useTranslation();
-  // Owned here so a transcription keeps running while the user browses other sections.
+  // Owned here so running jobs go on while the user browses other sections.
   const whisper = useWhisperJob();
-  const { runningRef } = whisper;
+  const download = useDownloadJob();
+  const { runningRef: whisperRunning } = whisper;
+  const { runningRef: downloadRunning } = download;
 
   useEffect(() => {
     let cancelled = false;
@@ -49,15 +52,21 @@ export default function App() {
     };
   }, []);
 
-  // Closing the window during a transcription asks for confirmation.
+  // Closing the window while something is running asks for confirmation.
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     let disposed = false;
     try {
       getCurrentWindow()
         .onCloseRequested(async (event) => {
-          if (!runningRef.current) return;
-          const quit = await ask(t("close.confirm"), {
+          if (!whisperRunning.current && !downloadRunning.current) return;
+          const message =
+            whisperRunning.current && downloadRunning.current
+              ? t("close.confirmBoth")
+              : whisperRunning.current
+                ? t("close.confirm")
+                : t("close.confirmDownload");
+          const quit = await ask(message, {
             title: t("close.title"),
             kind: "warning",
             okLabel: t("close.quit"),
@@ -81,7 +90,7 @@ export default function App() {
       disposed = true;
       safeUnlisten(unlisten);
     };
-  }, [runningRef, t]);
+  }, [whisperRunning, downloadRunning, t]);
 
   if (boot.phase === "checking") {
     return (
@@ -101,10 +110,12 @@ export default function App() {
     return <SetupScreen initial={boot.statuses} onDone={() => setBoot({ phase: "ready" })} />;
   }
 
-  const job = whisper.job;
-  const badges: Partial<Record<Section, string>> = job.running
-    ? { transcript: job.percent != null ? `${Math.floor(job.percent)}%` : "…" }
-    : {};
+  const badge = (job: { running: boolean; percent: number | null }) =>
+    job.running ? (job.percent != null ? `${Math.floor(job.percent)}%` : "…") : undefined;
+  const badges: Partial<Record<Section, string>> = {
+    transcript: badge(whisper.job),
+    download: badge(download.job),
+  };
 
   return (
     <div className="flex h-full bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
@@ -115,7 +126,7 @@ export default function App() {
           <TranscriptPage whisper={whisper} />
         </div>
         <div hidden={section !== "download"}>
-          <DownloadPage />
+          <DownloadPage download={download} />
         </div>
         {section === "settings" && <SettingsPage />}
       </main>

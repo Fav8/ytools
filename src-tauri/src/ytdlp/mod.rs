@@ -24,7 +24,7 @@ pub struct YtDlp {
 }
 
 impl YtDlp {
-    fn command(&self) -> tokio::process::Command {
+    pub(crate) fn command(&self) -> tokio::process::Command {
         let mut cmd = process::command(&self.exe, &self.env);
         cmd.args(["--ignore-config", "--no-playlist", "--encoding", "utf-8"]);
         if let Some(deno) = &self.deno {

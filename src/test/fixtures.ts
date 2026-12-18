@@ -1,6 +1,8 @@
 /** Sample backend data shared by component tests (Vitest) and UI E2E tests (Playwright). */
 import type {
   AppSettings,
+  DownloadEvent,
+  DownloadedFile,
   ModelStatus,
   SetupEvent,
   ToolStatus,
@@ -96,7 +98,9 @@ export const installEvents: SetupEvent[] = (["yt-dlp", "deno", "ffmpeg", "whispe
   { event: "done", tool, version: "1.0" },
 ]);
 
-export const settings: AppSettings = { allowSystemTools: true, lastYtdlpCheck: null, whisperModel: "small" };
+export const settings: AppSettings = { allowSystemTools: true, lastYtdlpCheck: null, whisperModel: "small", downloadDir: null };
+
+export const DOWNLOAD_DIR = "C:\\Users\\me\\Downloads";
 
 export const models: ModelStatus[] = [
   { id: "base", sizeBytes: 147_951_465, installed: true },
@@ -132,3 +136,17 @@ export const whisperEvents: WhisperEvent[] = [
   { event: "segment", segment: transcriptWhisper.segments[1] },
   { event: "progress", stage: "transcribing", percent: 100 },
 ];
+
+/** A full video download as the backend streams it. */
+export const downloadEvents: DownloadEvent[] = [
+  { event: "info", title: infoAutoOnly.title, channel: "Scuola Easy", durationSecs: 598, thumbnail: null },
+  { event: "progress", percent: 0.1, speed: null },
+  { event: "progress", percent: 42.7, speed: 5 * 1024 * 1024 },
+  { event: "progress", percent: 100, speed: 5 * 1024 * 1024 },
+  { event: "processing" },
+];
+
+export const downloadedVideo: DownloadedFile = {
+  path: `${DOWNLOAD_DIR}\\Rivoluzione francese [YtnTx5MqlRM].mp4`,
+  sizeBytes: 50 * 1024 * 1024,
+};

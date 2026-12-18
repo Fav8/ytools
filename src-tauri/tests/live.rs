@@ -131,3 +131,36 @@ async fn live_whisper_transcription() {
     assert!(t.segments.last().unwrap().end_ms > 500_000);
     eprintln!("{} segments, {} paragraphs; first: {}", t.segments.len(), t.paragraphs.len(), t.paragraphs[0].text);
 }
+
+/// Real downloads of a 19-second public video ("Me at the zoo"), video and audio at the same time on separate services.
+#[tokio::test]
+#[ignore = "live: needs network and the real tools installed"]
+async fn live_download_video_and_audio() {
+    use ytools_lib::download::{DownloadEvent, DownloadKind, DownloadRequest};
+
+    let data = std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap()).join("it.ytools.app");
+    let dir = tempfile::tempdir().unwrap();
+    let download = async |kind| {
+        let services = Services::new(data.join("bin"), None);
+        let req = DownloadRequest {
+            url: "https://www.youtube.com/watch?v=jNQXAC9IVRw".into(),
+            kind,
+            folder: dir.path().join("cartella è"),
+        };
+        let events = std::sync::Mutex::new(Vec::new());
+        let sink = |e: DownloadEvent| events.lock().unwrap().push(e);
+        let result = services.download(&req, &sink).await;
+        (result, events.into_inner().unwrap())
+    };
+    let (video, audio) = tokio::join!(download(DownloadKind::Video), download(DownloadKind::Audio));
+    for ((result, events), ext) in [(video, "mp4"), (audio, "mp3")] {
+        let file = skip_if_blocked!(result);
+        eprintln!("{file:?}");
+        assert_eq!(file.path.extension().unwrap(), ext);
+        assert!(file.size_bytes > 100_000);
+        assert!(events.iter().any(|e| matches!(e, DownloadEvent::Info { .. })));
+        assert!(events.iter().any(|e| matches!(e, DownloadEvent::Progress { percent, .. } if *percent == 100.0)));
+        assert!(events.contains(&DownloadEvent::Processing));
+    }
+    assert_eq!(std::fs::read_dir(dir.path().join("cartella è")).unwrap().count(), 2, "no leftovers");
+}

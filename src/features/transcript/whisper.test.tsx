@@ -166,7 +166,7 @@ describe("TranscriptPage with Whisper", () => {
     render(<Page />);
     await load(user);
     await user.click(screen.getByTestId("whisper"));
-    expect(await screen.findByTestId("error-box")).toHaveTextContent("C’è già una trascrizione in corso");
+    expect(await screen.findByTestId("error-box")).toHaveTextContent("C’è già un’operazione di questo tipo in corso");
   });
 
   it("tells the user when the GPU was not usable", async () => {

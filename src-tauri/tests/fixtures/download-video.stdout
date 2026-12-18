@@ -1,0 +1,16 @@
+YT_INFO {"id": "abcdefghijk", "title": "Video di prova", "channel": "Canale di prova", "duration": 54, "thumbnail": "https://i.ytimg.com/vi/abcdefghijk/hq720_2.jpg"}
+YT_PARTS [{"filesize": 8508939, "filesize_approx": 8508935, "vcodec": "avc1.640028", "acodec": "none", "height": 1920}, {"filesize": 882043, "filesize_approx": 882042, "vcodec": "none", "acodec": "mp4a.40.2"}]
+YT_DL {"status": "downloading", "filename": "C:\\videos\\Video di prova [abcdefghijk].f137.mp4", "downloaded_bytes": 1024, "total_bytes": 8508939, "speed": 506900.4244069397, "eta": 16}
+YT_DL {"status": "downloading", "filename": "C:\\videos\\Video di prova [abcdefghijk].f137.mp4", "downloaded_bytes": 3072, "total_bytes": 8508939, "speed": 1151877.5154657608, "eta": 7}
+YT_DL {"status": "downloading", "filename": "C:\\videos\\Video di prova [abcdefghijk].f137.mp4", "downloaded_bytes": 2096128, "total_bytes": 8508939, "speed": 9413523.637044223, "eta": 0}
+YT_DL {"status": "downloading", "filename": "C:\\videos\\Video di prova [abcdefghijk].f137.mp4", "downloaded_bytes": 4193280, "total_bytes": 8508939, "speed": 9901536.344864743, "eta": 0}
+YT_DL {"status": "downloading", "filename": "C:\\videos\\Video di prova [abcdefghijk].f137.mp4", "downloaded_bytes": 8387584, "total_bytes": 8508939, "speed": 8236143.414760317, "eta": 0}
+YT_DL {"status": "downloading", "filename": "C:\\videos\\Video di prova [abcdefghijk].f137.mp4", "downloaded_bytes": 8508939, "total_bytes": 8508939, "speed": 8310412.987086509, "eta": 0}
+YT_DL {"status": "finished", "filename": "C:\\videos\\Video di prova [abcdefghijk].f137.mp4", "downloaded_bytes": 8508939, "total_bytes": 8508939, "speed": 6555697.015630662}
+YT_DL {"status": "downloading", "filename": "C:\\videos\\Video di prova [abcdefghijk].f140.m4a", "downloaded_bytes": 1024, "total_bytes": 882043, "speed": 684566.0337902454, "eta": 1}
+YT_DL {"status": "finished", "filename": "C:\\videos\\Video di prova [abcdefghijk].f140.m4a", "downloaded_bytes": 882043, "total_bytes": 882043, "speed": 5579326.393636996}
+YT_PP {"status": "started", "postprocessor": "Merger"}
+YT_PP {"status": "finished", "postprocessor": "Merger"}
+YT_PP {"status": "started", "postprocessor": "MoveFiles"}
+YT_PP {"status": "finished", "postprocessor": "MoveFiles"}
+YT_FILE "C:\\videos\\Video di prova [abcdefghijk].mp4"

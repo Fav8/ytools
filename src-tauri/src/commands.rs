@@ -142,3 +142,34 @@ pub fn delete_model(services: State<'_, Services>, model: ModelId) -> AppResult<
 pub fn set_whisper_model(services: State<'_, Services>, model: ModelId) -> AppResult<AppSettings> {
     services.update_settings(|s| s.whisper_model = model)
 }
+
+// ---- Download ---------------------------------------------------------------------------
+
+use crate::download::{DownloadEvent, DownloadRequest, DownloadedFile};
+
+#[tauri::command]
+pub async fn start_download(
+    services: State<'_, Services>,
+    request: DownloadRequest,
+    on_event: Channel<DownloadEvent>,
+) -> AppResult<DownloadedFile> {
+    let sink = move |e: DownloadEvent| {
+        let _ = on_event.send(e);
+    };
+    services.download(&request, &sink).await
+}
+
+#[tauri::command]
+pub fn cancel_download(services: State<'_, Services>) -> bool {
+    services.cancel_download()
+}
+
+#[tauri::command]
+pub fn get_download_dir(services: State<'_, Services>) -> Option<PathBuf> {
+    services.download_dir()
+}
+
+#[tauri::command]
+pub fn set_download_dir(services: State<'_, Services>, path: PathBuf) -> AppResult<AppSettings> {
+    services.update_settings(|s| s.download_dir = Some(path))
+}

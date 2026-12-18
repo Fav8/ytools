@@ -33,7 +33,29 @@
   },
   "download": {
     "title": "Download",
-    "subtitle": "Download a YouTube video as MP4, or just the audio as MP3."
+    "subtitle": "Download a YouTube video as MP4, or just the audio as MP3.",
+    "urlLabel": "YouTube video link",
+    "kind": "Format",
+    "video": "Video (MP4)",
+    "videoHint": "Best quality available",
+    "audio": "Audio only (MP3)",
+    "audioHint": "For music and podcasts",
+    "folder": "Folder",
+    "change": "Change…",
+    "noFolder": "Choose a folder",
+    "submit": "Download",
+    "preparing": "Reading video information…",
+    "downloading": "Downloading…",
+    "processingVideo": "Merging video and audio…",
+    "processingAudio": "Converting to MP3…",
+    "speed": "{{speed}}/s",
+    "cancel": "Cancel",
+    "cancelled": "Download cancelled.",
+    "done": "Download finished",
+    "reveal": "Show in folder",
+    "notifyDone": "Download finished",
+    "notifyFailed": "Download failed",
+    "running": "Download running"
   },
   "settings": {
     "title": "Settings",
@@ -93,15 +115,15 @@
     "unavailable": "The video is not available: removed, not yet published, or live.",
     "network": "Connection problem. Check your network and try again.",
     "no_subtitles": "The selected subtitles could not be downloaded.",
-    "tool_missing": "A required tool is missing (yt-dlp). Automatic setup is coming soon.",
-    "tool_failed": "yt-dlp returned an unexpected error.",
+    "tool_missing": "A required tool is missing. Install it from Settings → Tools.",
+    "tool_failed": "One of the tools ytools uses returned an unexpected error.",
     "cancelled": "Operation cancelled.",
     "io": "Error reading or writing a file.",
     "internal": "An unexpected error occurred.",
     "unsupported": "This tool is not available for your system yet.",
     "download_failed": "The download failed. Please try again later.",
     "checksum_mismatch": "The downloaded file does not match the official one and was discarded for safety.",
-    "busy": "A transcription is already running: wait for it to finish or cancel it."
+    "busy": "An operation of this kind is already running: wait for it to finish or cancel it."
   },
   "setup": {
     "title": "First-time setup",
@@ -157,9 +179,11 @@
     "running": "Transcription running"
   },
   "close": {
-    "title": "Transcription running",
+    "title": "Operation running",
     "confirm": "A transcription is still running. If you close ytools it will be lost. Quit anyway?",
     "quit": "Quit",
-    "stay": "Stay"
+    "stay": "Stay",
+    "confirmDownload": "A download is still running. If you close ytools it will be interrupted. Quit anyway?",
+    "confirmBoth": "A transcription and a download are still running. If you close ytools they will be lost. Quit anyway?"
   }
 }
