@@ -344,7 +344,8 @@ mod tests {
         assert_eq!(*p.last().unwrap(), 100.0);
         assert_eq!(events.iter().filter(|e| **e == DownloadEvent::Processing).count(), 1);
         assert_eq!(events.last(), Some(&DownloadEvent::Processing));
-        assert!(t.path.unwrap().ends_with("Video di prova [abcdefghijk].mp4"));
+        // Compared as text: the recording has Windows separators, also when the tests run on a Mac.
+        assert!(t.path.unwrap().to_string_lossy().ends_with("\\Video di prova [abcdefghijk].mp4"));
     }
 
     #[test]

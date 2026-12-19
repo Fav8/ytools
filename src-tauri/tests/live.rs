@@ -85,7 +85,14 @@ async fn live_setup_installs_real_tools() {
         }
     };
     let started = std::time::Instant::now();
-    let statuses = services.install_tools(&Tool::ALL, &sink, &CancellationToken::new()).await;
+    // Not every tool has a build for macOS yet: install what the setup screen would offer.
+    let installable: Vec<Tool> =
+        services.tool_statuses().await.into_iter().filter(|s| s.installable).map(|s| s.tool).collect();
+    assert!(installable.contains(&Tool::YtDlp) && installable.contains(&Tool::Deno));
+    if cfg!(windows) {
+        assert_eq!(installable, Tool::ALL);
+    }
+    let statuses = services.install_tools(&installable, &sink, &CancellationToken::new()).await;
     eprintln!("installed in {:?}", started.elapsed());
     assert!(failures.lock().unwrap().is_empty(), "{:?}", failures.lock().unwrap());
     for s in &statuses {

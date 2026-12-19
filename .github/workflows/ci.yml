@@ -61,7 +61,7 @@ jobs:
       - run: mkdir dist
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets --features test-fakes -- -D warnings
-      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --features test-fakes
+      - run: cargo test --locked --no-fail-fast --manifest-path src-tauri/Cargo.toml --features test-fakes
 
   installer:
     name: Installer (${{ matrix.name }})
