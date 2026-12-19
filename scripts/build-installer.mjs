@@ -6,7 +6,7 @@
 //   node scripts/build-installer.mjs --old-version   a fake version 0.0.1 that looks for updates
 //                                                    on this computer, for scripts/update-e2e.mjs
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 
 const flags = new Set(process.argv.slice(2));
@@ -61,6 +61,10 @@ if (flags.has("--signed")) {
 }
 if (flags.has("--old-version")) {
   config.version = "0.0.1";
+  // Lets the test drive the window. Set here because WebView2 may ignore the equivalent
+  // environment variable (it did on the GitHub runners).
+  const { app } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
+  config.app = { windows: app.windows.map((w) => ({ ...w, additionalBrowserArgs: "--remote-debugging-port=9333" })) };
   config.plugins = {
     updater: { endpoints: ["http://127.0.0.1:8765/latest.json"], dangerousInsecureTransportProtocol: true },
   };

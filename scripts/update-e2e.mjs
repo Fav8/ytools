@@ -15,7 +15,7 @@ const [oldSetup, newSetup] = process.argv.slice(2);
 const { version } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
 const dir = path.join(process.env.LOCALAPPDATA, "ytools");
 const exe = path.join(dir, "ytools.exe");
-const DEBUG_PORT = 9333;
+const DEBUG_PORT = 9333; // set by build-installer.mjs --old-version
 
 const powershell = (command) =>
   execFileSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" }).trim();
@@ -58,11 +58,7 @@ try {
   execFileSync(oldSetup, ["/S"], { timeout: 180_000 });
   equal(installedVersion(), "0.0.1", "old version installed");
 
-  spawn(exe, {
-    detached: true,
-    stdio: "ignore",
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${DEBUG_PORT}` },
-  }).unref();
+  spawn(exe, { detached: true, stdio: "ignore" }).unref();
   browser = await until("the app did not open", 60, () =>
     chromium.connectOverCDP(`http://127.0.0.1:${DEBUG_PORT}`).catch(() => null),
   );
@@ -86,6 +82,9 @@ try {
   await sleep(5000);
   if (!isRunning()) throw new Error("the new version closed right after starting");
   console.log("ok - the new version is running");
+} catch (e) {
+  console.error(powershell("Get-CimInstance Win32_Process | Where-Object Name -in 'ytools.exe','msedgewebview2.exe' | ForEach-Object { $_.CommandLine }"));
+  throw e;
 } finally {
   await browser?.close().catch(() => {});
   server.close();
