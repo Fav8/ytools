@@ -1,0 +1,115 @@
+# Signed installers plus the files used by the automatic update.
+#   tag v1.2.3 -> a DRAFT release: nobody sees it until someone publishes it on GitHub
+#   run by hand -> the same builds and tests, without creating a release
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  check:
+    name: Version and tests
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag matches the version of the app, and CI is green for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(jq -r .version src-tauri/tauri.conf.json)"
+          test "$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)" -gt 0
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: check
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, os: windows-latest }
+          - { name: windows-arm64, os: windows-11-arm }
+          - { name: macos-arm64, os: macos-latest }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - name: Build and sign
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: node scripts/build-installer.mjs --signed
+      - name: Install, start and uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/smoke-installer.ps1
+      - name: Collect the files
+        shell: bash
+        run: |
+          mkdir release
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          cd src-tauri/target/release/bundle
+          if [ "$RUNNER_OS" = Windows ]; then
+            mv nsis/*-setup.exe nsis/*-setup.exe.sig "$GITHUB_WORKSPACE/release/"
+          else
+            mv dmg/*.dmg "$GITHUB_WORKSPACE/release/"
+            mv macos/ytools.app.tar.gz "$GITHUB_WORKSPACE/release/ytools_${version}_aarch64.app.tar.gz"
+            mv macos/ytools.app.tar.gz.sig "$GITHUB_WORKSPACE/release/ytools_${version}_aarch64.app.tar.gz.sig"
+          fi
+      - name: Update a real old version to this one
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          node scripts/build-installer.mjs --old-version
+          node scripts/update-e2e.mjs src-tauri/target/release/bundle/nsis/*-setup.exe release/*-setup.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && runner.os == 'Windows'
+        with:
+          name: update-screenshots-${{ matrix.name }}
+          path: test-results/update
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.name }}
+          path: release/*
+          if-no-files-found: error
+
+  draft:
+    name: Draft release
+    needs: build
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release
+      - run: node scripts/prepare-release.mjs release "$GITHUB_REPOSITORY" && ls -l release && cat release/latest.json
+      - name: Create the draft
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv release/notes.md .
+          gh release create "$GITHUB_REF_NAME" --draft --title "ytools ${GITHUB_REF_NAME#v}" --notes-file notes.md release/*

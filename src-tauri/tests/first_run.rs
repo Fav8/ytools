@@ -53,7 +53,8 @@ fn version_rules() -> serde_json::Value {
     json!([
         { "program": "yt-dlp", "when": ["--version"], "stdout": ["2026.12.12"] },
         { "program": "deno", "when": ["--version"], "stdout": ["deno 2.9.9 (stable, release, test)"] },
-        { "program": "ffmpeg", "when": ["-version"], "stdout": ["ffmpeg version n8.1-test Copyright (c) the FFmpeg developers"] }
+        { "program": "ffmpeg", "when": ["-version"], "stdout": ["ffmpeg version n8.1-test Copyright (c) the FFmpeg developers"] },
+        { "program": "whisper-cli", "when": ["--help"], "stderr": ["usage: whisper-cli"] }
     ])
 }
 
@@ -346,6 +347,18 @@ async fn reinstall_replaces_a_tool_folder_completely() {
     assert_eq!(failures(&events), vec![]);
     assert!(!stale.exists());
     assert!(w.bin().join("whisper").join(exe("whisper-cli")).is_file());
+}
+
+/// On a PC without the Visual C++ runtime whisper-cli exits at once: never call it ready.
+#[tokio::test]
+async fn whisper_that_cannot_start_is_reported() {
+    let w = World::new().await;
+    w.tools.scenario(json!([{ "program": "whisper-cli", "when": ["--help"], "exit": 53 }]));
+    let (statuses, events) = w.install(&[Tool::WhisperCli]).await;
+    assert_eq!(failures(&events), vec![(Tool::WhisperCli, ErrorCode::ToolFailed)]);
+    let whisper = statuses.iter().find(|s| s.tool == Tool::WhisperCli).unwrap();
+    assert_eq!(whisper.state, ToolState::Missing);
+    assert!(whisper.problem.as_deref().unwrap().contains("exit code"));
 }
 
 #[tokio::test]

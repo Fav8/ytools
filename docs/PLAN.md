@@ -64,6 +64,13 @@ Schermata "Configurazione iniziale" con stato per ciascuna dipendenza (✓ trova
 - Un download alla volta; le dirette sono rifiutate.
 - Annullare termina l'intero albero di processi (Job Object su Windows): `yt-dlp.exe` avvia un secondo processo che altrimenti continuerebbe a scaricare. Vale anche per Whisper. Su Mac si usa un gruppo di processi.
 
+### Release e aggiornamenti (M5)
+- `.github/workflows/ci.yml`: test e installer non firmati a ogni push. `release.yml`: un tag `vX.Y.Z` crea una release **in bozza**; gli utenti ricevono l’aggiornamento solo quando viene pubblicata.
+- Per una nuova versione: aggiornare il numero in `package.json`, `tauri.conf.json` e `Cargo.toml`, push, attendere la CI verde, poi creare il tag.
+- Gli aggiornamenti sono firmati. La chiave privata sta nel segreto `TAURI_SIGNING_PRIVATE_KEY` e in un backup del proprietario: se si perde, le app installate non possono più aggiornarsi da sole.
+- Su Windows ogni release prova un aggiornamento vero (`scripts/update-e2e.mjs`): vecchia versione installata, installer manomesso rifiutato, installer corretto installato e app riavviata.
+- Il runtime Visual C++ richiesto da whisper-cli viene installato insieme a ytools.
+
 ### Concorrenza e ciclo di vita
 - Una sola trascrizione Whisper alla volta; download e trascrizione possono girare in parallelo.
 - Cambiare sezione non interrompe i job; indicatore di progresso nella sidebar.

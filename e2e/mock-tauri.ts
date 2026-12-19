@@ -27,6 +27,8 @@ const DEFAULTS: Scenario = {
   get_settings: { result: settings },
   get_models: { result: models },
   get_download_dir: { result: DOWNLOAD_DIR },
+  check_app_update: { result: null },
+  "plugin:app|version": { result: "0.1.0" },
 };
 
 /**

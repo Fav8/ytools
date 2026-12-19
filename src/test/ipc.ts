@@ -14,6 +14,8 @@ const DEFAULTS: Record<string, Handler> = {
   get_models: () => models,
   get_settings: () => settings,
   get_download_dir: () => DOWNLOAD_DIR,
+  check_app_update: () => null,
+  "plugin:app|version": () => "0.1.0",
 };
 
 /**

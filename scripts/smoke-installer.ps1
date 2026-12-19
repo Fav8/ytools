@@ -17,6 +17,9 @@ function Invoke-Silent($file) {
 Write-Host "Installing $($setup[0].Name)"
 Invoke-Silent $setup[0].FullName
 if (-not (Test-Path $exe)) { throw "$exe was not installed" }
+foreach ($dll in "msvcp140", "vcruntime140", "vcruntime140_1", "vcomp140") {
+    if (-not (Test-Path (Join-Path $dir "vcruntime/$dll.dll"))) { throw "$dll.dll was not installed" }
+}
 
 # The app must be native: whisper-cli and the tools are chosen from the app's own architecture.
 $bytes = [IO.File]::ReadAllBytes($exe)

@@ -45,6 +45,7 @@ hex = "0.4.3"
 futures-util = "0.3.34"
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 tauri-plugin-notification = "2"
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy", "zip"] }
 
 [target."cfg(windows)".dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }

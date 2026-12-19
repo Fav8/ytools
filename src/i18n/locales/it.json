@@ -185,5 +185,18 @@
     "stay": "Resta",
     "confirmDownload": "Un download è ancora in corso. Se chiudi ytools verrà interrotto. Vuoi uscire comunque?",
     "confirmBoth": "Una trascrizione e un download sono ancora in corso. Se chiudi ytools andranno persi. Vuoi uscire comunque?"
+  },
+  "update": {
+    "title": "Aggiornamenti di ytools",
+    "current": "Versione installata: {{version}}",
+    "check": "Cerca aggiornamenti",
+    "checking": "Controllo…",
+    "upToDate": "Hai già l’ultima versione.",
+    "available": "È disponibile ytools {{version}}.",
+    "install": "Aggiorna e riavvia",
+    "later": "Più tardi",
+    "preparing": "Preparo l’aggiornamento…",
+    "downloading": "Scarico l’aggiornamento… {{percent}}%",
+    "waitForJob": "Potrai aggiornare quando l’operazione in corso sarà finita."
   }
 }

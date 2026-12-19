@@ -185,5 +185,18 @@
     "stay": "Stay",
     "confirmDownload": "A download is still running. If you close ytools it will be interrupted. Quit anyway?",
     "confirmBoth": "A transcription and a download are still running. If you close ytools they will be lost. Quit anyway?"
+  },
+  "update": {
+    "title": "ytools updates",
+    "current": "Installed version: {{version}}",
+    "check": "Check for updates",
+    "checking": "Checking…",
+    "upToDate": "You already have the latest version.",
+    "available": "ytools {{version}} is available.",
+    "install": "Update and restart",
+    "later": "Later",
+    "preparing": "Preparing the update…",
+    "downloading": "Downloading the update… {{percent}}%",
+    "waitForJob": "You can update when the current job is finished."
   }
 }

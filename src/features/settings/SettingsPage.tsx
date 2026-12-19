@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/PageHeader";
 import { ToolsSection } from "./ToolsSection";
+import { UpdateSection } from "./UpdateSection";
 import { WhisperSection } from "./WhisperSection";
+import type { AppUpdater } from "@/features/update/useAppUpdate";
 import { LANGUAGE_STORAGE_KEY, setUiLanguage, type SupportedLanguage } from "@/i18n";
 
 const LANGUAGE_LABELS: Record<SupportedLanguage, string> = {
@@ -9,7 +11,7 @@ const LANGUAGE_LABELS: Record<SupportedLanguage, string> = {
   en: "English",
 };
 
-export function SettingsPage() {
+export function SettingsPage({ updater }: { updater: AppUpdater }) {
   const { t } = useTranslation();
   const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY) ?? "system";
 
@@ -37,6 +39,7 @@ export function SettingsPage() {
       </label>
       <WhisperSection />
       <ToolsSection />
+      <UpdateSection updater={updater} />
     </section>
   );
 }

@@ -15,6 +15,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e:ui": "playwright test",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --features test-fakes",
+    "installer": "node scripts/build-installer.mjs",
     "check": "npm run typecheck && npm run lint && npm run fmt:rust && npm run lint:rust && npm run test && npm run test:rust",
     "test:live": "cargo test --manifest-path src-tauri/Cargo.toml --test live -- --ignored --nocapture",
     "lint:rust": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --features test-fakes -- -D warnings",

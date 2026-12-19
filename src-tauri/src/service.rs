@@ -14,7 +14,7 @@ use crate::whisper::pipeline::ModelSource;
 use crate::ytdlp::{self, YtDlp, info::SubtitleTrack, info::VideoInfo};
 use std::collections::HashMap;
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tokio_util::sync::CancellationToken;
 
@@ -24,7 +24,7 @@ pub struct Services {
     pub install_dir: PathBuf,
     /// Extra directories searched first (`YTOOLS_BIN_DIR`, for development).
     pub extra_dirs: Vec<PathBuf>,
-    /// Extra environment for spawned tools (tests only).
+    /// Extra environment for spawned tools.
     pub tool_env: Vec<(OsString, OsString)>,
     pub mirrors: Mirrors,
     pub platform: Platform,
@@ -78,6 +78,23 @@ impl Services {
         let s = Self { extra_dirs: Vec::new(), ..Self::new(install_dir, None) };
         s.settings.lock().unwrap().allow_system_tools = false;
         s
+    }
+
+    /// Lets the tools find DLLs in `dir`, after the system ones. Ignored if it does not exist.
+    pub fn add_library_dir(&mut self, dir: &Path) {
+        if !dir.is_dir() {
+            return;
+        }
+        let system = std::env::var_os("PATH").unwrap_or_default();
+        let dirs = std::env::split_paths(&system).chain([dir.to_path_buf()]);
+        if let Ok(path) = std::env::join_paths(dirs) {
+            self.tool_env.push(("PATH".into(), path));
+        }
+    }
+
+    /// Whether a transcription or a download is running.
+    pub fn is_busy(&self) -> bool {
+        self.whisper_job.lock().unwrap().is_some() || self.download_job.lock().unwrap().is_some()
     }
 
     pub fn bin_dirs(&self) -> Vec<PathBuf> {
@@ -161,4 +178,34 @@ impl Services {
 fn parse_url(input: &str) -> AppResult<ytdlp::url::YoutubeUrl> {
     ytdlp::url::parse(input)
         .ok_or_else(|| AppError::new(ErrorCode::InvalidUrl, format!("not a YouTube video link: {input}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn library_dir_goes_after_the_system_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Services::isolated(dir.path().join("bin"));
+        s.add_library_dir(&dir.path().join("missing"));
+        assert!(s.tool_env.is_empty());
+        s.add_library_dir(dir.path());
+        let (key, value) = &s.tool_env[0];
+        assert_eq!(key, "PATH");
+        let dirs: Vec<PathBuf> = std::env::split_paths(value).collect();
+        assert_eq!(dirs.last().unwrap(), dir.path());
+        assert!(dirs.len() > 1, "the system PATH is kept");
+    }
+
+    #[test]
+    fn busy_while_a_job_runs() {
+        let s = Services::isolated("bin".into());
+        assert!(!s.is_busy());
+        *s.download_job.lock().unwrap() = Some(CancellationToken::new());
+        assert!(s.is_busy());
+        *s.download_job.lock().unwrap() = None;
+        *s.whisper_job.lock().unwrap() = Some(CancellationToken::new());
+        assert!(s.is_busy());
+    }
 }

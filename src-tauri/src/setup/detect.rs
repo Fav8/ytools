@@ -12,12 +12,13 @@ pub const DENO_MIN_MAJOR: u64 = 2;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(30);
 
-fn version_args(tool: Tool) -> Option<&'static [&'static str]> {
+fn probe_args(tool: Tool) -> &'static [&'static str] {
     match tool {
-        Tool::YtDlp | Tool::Deno => Some(&["--version"]),
-        Tool::Ffmpeg => Some(&["-hide_banner", "-version"]),
-        // whisper-cli has no version flag: we rely on our own install record.
-        Tool::WhisperCli => None,
+        Tool::YtDlp | Tool::Deno => &["--version"],
+        Tool::Ffmpeg => &["-hide_banner", "-version"],
+        // No version flag (the version comes from our install record), but running it shows
+        // whether the libraries it needs are there.
+        Tool::WhisperCli => &["--help"],
     }
 }
 
@@ -51,13 +52,10 @@ pub enum Probe {
     Broken(String),
 }
 
-/// Runs the tool's version command. Tools without one are assumed to work if the file exists.
+/// Runs the tool's version command (or a harmless one, if it has none).
 pub async fn probe(tool: Tool, path: &Path, env: &[(OsString, OsString)]) -> Probe {
-    let Some(args) = version_args(tool) else {
-        return if path.is_file() { Probe::Works(None) } else { Probe::Broken("file not found".into()) };
-    };
     let mut cmd = process::command(path, env);
-    cmd.args(args);
+    cmd.args(probe_args(tool));
     let cancel = CancellationToken::new();
     match tokio::time::timeout(PROBE_TIMEOUT, process::run(cmd, &cancel)).await {
         Err(_) => {
@@ -68,6 +66,7 @@ pub async fn probe(tool: Tool, path: &Path, env: &[(OsString, OsString)]) -> Pro
         Ok(Ok(out)) if !out.success() => {
             Probe::Broken(format!("exit code {:?}: {}", out.code, process::tail(&out.stderr, 3)))
         }
+        Ok(Ok(_)) if tool == Tool::WhisperCli => Probe::Works(None),
         Ok(Ok(out)) => match parse_version(tool, &out.stdout) {
             Some(v) => Probe::Works(Some(v)),
             None => Probe::Broken(format!("unexpected output: {}", process::tail(&out.stdout, 2))),

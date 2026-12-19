@@ -18,7 +18,7 @@ npm ci
 npm run tauri dev      # avvia l'app
 npm run check          # typecheck, lint e test
 npm run test:e2e:ui    # test end-to-end dell'interfaccia
-npm run tauri build    # crea l'installer
+npm run installer      # crea l'installer
 ```
 
 Scelte di progetto e strategia di test: [docs/PLAN.md](docs/PLAN.md).

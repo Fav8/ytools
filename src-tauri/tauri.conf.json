@@ -34,5 +34,16 @@
     "macOS": {
       "signingIdentity": "-"
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY5NzM2MTRFNTI1OTYzODQKUldTRVkxbFNUbUZ6K1dPdnhiSVhDQlYyMlR4QmRDM2tOTTErbmtwSVNCeFdpUHRmL1ZDZlNBUTYK",
+      "endpoints": [
+        "https://github.com/Fav8/ytools/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

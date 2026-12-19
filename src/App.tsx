@@ -8,6 +8,8 @@ import { TranscriptPage } from "@/features/transcript/TranscriptPage";
 import { DownloadPage } from "@/features/download/DownloadPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { SetupScreen } from "@/features/setup/SetupScreen";
+import { UpdateBanner } from "@/features/update/UpdateBanner";
+import { useAppUpdate } from "@/features/update/useAppUpdate";
 import { useWhisperJob } from "@/features/transcript/useWhisperJob";
 import { useDownloadJob } from "@/features/download/useDownloadJob";
 import { api, toAppError, toolsToInstall, type AppError, type ToolStatus } from "@/lib/api";
@@ -29,6 +31,7 @@ type Boot =
   | { phase: "error"; error: AppError };
 
 export default function App() {
+  const updater = useAppUpdate();
   const [boot, setBoot] = useState<Boot>({ phase: "checking" });
   const [section, setSection] = useState<Section>("transcript");
   const { t } = useTranslation();
@@ -92,24 +95,6 @@ export default function App() {
     };
   }, [whisperRunning, downloadRunning, t]);
 
-  if (boot.phase === "checking") {
-    return (
-      <p role="status" data-testid="boot-checking" className="flex h-full items-center justify-center text-sm text-neutral-500">
-        {t("setup.checking")}
-      </p>
-    );
-  }
-  if (boot.phase === "error") {
-    return (
-      <div className="p-8">
-        <ErrorBox error={boot.error} />
-      </div>
-    );
-  }
-  if (boot.phase === "setup") {
-    return <SetupScreen initial={boot.statuses} onDone={() => setBoot({ phase: "ready" })} />;
-  }
-
   const badge = (job: { running: boolean; percent: number | null }) =>
     job.running ? (job.percent != null ? `${Math.floor(job.percent)}%` : "…") : undefined;
   const badges: Partial<Record<Section, string>> = {
@@ -118,18 +103,42 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-full bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
-      <Sidebar current={section} onSelect={setSection} badges={badges} />
-      <main className="flex-1 overflow-y-auto p-8" aria-label={t(`nav.${section}`)}>
-        {/* Pages stay mounted (hidden) so their state survives navigation. */}
-        <div hidden={section !== "transcript"}>
-          <TranscriptPage whisper={whisper} />
-        </div>
-        <div hidden={section !== "download"}>
-          <DownloadPage download={download} />
-        </div>
-        {section === "settings" && <SettingsPage />}
-      </main>
+    <div className="flex h-full flex-col">
+      <UpdateBanner updater={updater} jobRunning={whisper.job.running || download.job.running} />
+      <div className="min-h-0 flex-1">
+        {boot.phase === "checking" && (
+          <p
+            role="status"
+            data-testid="boot-checking"
+            className="flex h-full items-center justify-center text-sm text-neutral-500"
+          >
+            {t("setup.checking")}
+          </p>
+        )}
+        {boot.phase === "error" && (
+          <div className="p-8">
+            <ErrorBox error={boot.error} />
+          </div>
+        )}
+        {boot.phase === "setup" && (
+          <SetupScreen initial={boot.statuses} onDone={() => setBoot({ phase: "ready" })} />
+        )}
+        {boot.phase === "ready" && (
+          <div className="flex h-full bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+            <Sidebar current={section} onSelect={setSection} badges={badges} />
+            <main className="flex-1 overflow-y-auto p-8" aria-label={t(`nav.${section}`)}>
+              {/* Pages stay mounted (hidden) so their state survives navigation. */}
+              <div hidden={section !== "transcript"}>
+                <TranscriptPage whisper={whisper} />
+              </div>
+              <div hidden={section !== "download"}>
+                <DownloadPage download={download} />
+              </div>
+              {section === "settings" && <SettingsPage updater={updater} />}
+            </main>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

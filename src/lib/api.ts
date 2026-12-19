@@ -1,6 +1,7 @@
 /**
  * Typed wrappers over the Tauri commands. Types mirror the Rust structs (camelCase via serde).
  */
+import { getVersion } from "@tauri-apps/api/app";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -173,6 +174,10 @@ export interface YtDlpUpdate {
   version: string | null;
 }
 
+export interface AppUpdate {
+  version: string;
+}
+
 /** Tools the setup screen must install before the app can be used. */
 export function toolsToInstall(statuses: ToolStatus[]): Tool[] {
   return statuses.filter((s) => s.state === "missing" && s.installable).map((s) => s.tool);
@@ -243,6 +248,13 @@ export const api = {
   folderDialog: (defaultPath: string | null) => open({ directory: true, defaultPath: defaultPath ?? undefined }),
   /** Opens the file manager with the file selected. */
   revealFile: (path: string) => revealItemInDir(path),
+
+  getAppVersion: () => getVersion(),
+  /** The newer ytools available, or null. */
+  checkAppUpdate: () => call<AppUpdate | null>("check_app_update"),
+  /** Restarts ytools on success. */
+  installAppUpdate: (onProgress: (p: ModelProgress) => void) =>
+    call<void>("install_app_update", { onProgress: channel(onProgress) }),
 
   openUrl: (url: string) => openUrl(url),
   /** Returns the chosen path, or null if the user cancelled. */

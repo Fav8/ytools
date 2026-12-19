@@ -1,3 +1,4 @@
+pub mod app_update;
 pub mod commands;
 pub mod download;
 pub mod error;
@@ -19,11 +20,16 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let data_dir = app.path().app_local_data_dir()?;
             let config_dir = app.path().app_config_dir()?;
             let mut services = Services::new(data_dir.join("bin"), Some(config_dir.join("settings.json")));
             services.default_download_dir = app.path().download_dir().ok();
+            // The Visual C++ runtime needed by whisper-cli, installed next to ytools.exe.
+            if let Some(dir) = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("vcruntime"))) {
+                services.add_library_dir(&dir);
+            }
 
             // Keep yt-dlp fresh: YouTube changes often and old versions stop working.
             let background = services.clone();
@@ -58,6 +64,8 @@ pub fn run() {
             commands::cancel_download,
             commands::get_download_dir,
             commands::set_download_dir,
+            app_update::check_app_update,
+            app_update::install_app_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
